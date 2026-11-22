@@ -86,10 +86,11 @@ export async function startAutoRunMap(spots, onProgress) {
             if (_stopRequested) throw new Error('cancelled')
 
             // 3.3 吸火
-            uni.showToast({ icon: 'none', title: `吸取烛火: ${spot.name}` })
+            uni.showToast({ icon: 'none', title: `开始吸取烛火: ${spot.name}` })
             const xihuoOk = await xihuoOnce()
             if (!xihuoOk) {
                 console.log(`[AutoRun] ${spot.name} 没有找到可吸的烛火`)
+                uni.showToast({ icon: 'none', title: `${spot.name} 没有找到可吸的烛火` })
             }
 
             // 3.4 等待 5 秒 (给吸火后的恢复留时间)

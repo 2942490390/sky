@@ -236,7 +236,6 @@ export async function xihuoOnce() {
         xihuoRestoreTimer = null
     }
 
-    let ok = false
     try {
         h5gg.clearResults()
         h5gg.searchNumber('3.5', 'F32', '0x110000000', '0x200000000')
@@ -250,27 +249,12 @@ export async function xihuoOnce() {
         }
 
         h5gg.editAll('1000000000', 'F32')
-        await customDelay(0)
+        await customDelay(5000)
+        h5gg.editAll('3.5', 'F32')
         h5gg.clearResults()
-        ok = true
     } catch (e) {
-        try { h5gg.clearResults() } catch (_) { }
+        h5gg.clearResults()
         return false
-    }
-
-    if (ok) {
-        // 5 秒后改回 3.5（基于同样的搜索条件）
-        xihuoRestoreTimer = setTimeout(() => {
-            xihuoRestoreTimer = null
-            try {
-                h5gg.clearResults()
-                h5gg.searchNumber('1000000000', 'F32', '0x110000000', '0x2000000000')
-                if (h5gg.getResultsCount()) {
-                    h5gg.editAll('3.5', 'F32')
-                }
-                h5gg.clearResults()
-            } catch (e) { }
-        }, 5000)
     }
 
     return true

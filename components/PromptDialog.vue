@@ -16,7 +16,7 @@
 </template>
 
 <script setup>
-import {nextTick, onMounted, ref} from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 
 const props = defineProps({
     title: { type: String, default: '提示' },

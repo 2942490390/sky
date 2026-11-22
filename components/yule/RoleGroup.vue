@@ -353,6 +353,8 @@ import {
     stopAllEntertainment
 } from '@/common/entertainment.js'
 
+import { usePrompt } from '@/utils/usePrompt.js'
+
 // ===== 开关状态 =====
 const swState = reactive({
     wy: false,
@@ -540,14 +542,30 @@ function copyMagicAddr(addr) {
 
 // ===== 业务函数 =====
 async function xgjr() {
-    const input = prompt('请输入光翼数量(I32)：', '0')
+    const input = await usePrompt({
+        title: '请输入光翼数量(I32)',
+        defaultValue: '0',
+    })
     if (input === null || input === '') return
-    const ok = await setWingCount(input)
+    const raw = String(input).trim()
+    if (raw === '') return
+    const v = Number(raw)
+    if (!Number.isFinite(v)) {
+        uni.showToast({
+            icon: 'none',
+            title: '请输入有效数字'
+        })
+        return
+    }
+    const ok = await setWingCount(v)
     uni.showToast({ icon: ok ? 'success' : 'none', title: ok ? '光翼设置成功' : '光翼设置失败', duration: 1200 })
 }
 
 async function zhayi() {
-    const input = prompt('炸翼，请输入要写入的I32数值：', '0')
+    const input = await usePrompt({
+        title: '请输入要写入的I32数值：',
+        defaultValue: '0',
+    })
     if (input === null || input === undefined || String(input).trim() === '') return
     const v = Number(input)
     if (!Number.isFinite(v)) {

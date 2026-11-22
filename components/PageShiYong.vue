@@ -304,7 +304,7 @@ async function editAxis(axis) {
 
 	if (input === null || input === undefined) return
 
-	const raw = String(input).trim()
+	const raw = String(input).trim() // 去掉前后空白
 	if (raw === '') return // 空 → 当取消，不动坐标（注意：'0' 不会被拦）
 
 	const v = Number(raw)
@@ -432,12 +432,21 @@ async function toggleLockHeight() {
 	}
 
 	// 开启：询问高度
-	const input = prompt(
-		'输入需要锁定的高度(F32)\n水试炼推荐70  火/风120  土130',
-		'70'
-	)
-	if (input === null || input === '') return
-	const v = parseFloat(input)
+	let input
+	try {
+		input = await usePrompt({
+			title: `输入需要锁定的高度(F32)，水试炼推荐70  火/风120  土130）`,
+			defaultValue: '',
+		})
+	} catch {
+		return // 取消
+	}
+
+	if (input === null || input === undefined) return
+	const raw = String(input).trim()
+	if (raw === '') return
+
+	const v = Number(raw)
 	if (!Number.isFinite(v)) {
 		uni.showToast({
 			icon: 'none',
@@ -445,8 +454,13 @@ async function toggleLockHeight() {
 		})
 		return
 	}
+	let ok = false
+	try {
+		ok = await startLockHeight(v)
+	} catch (_) {
+		ok = false
+	}
 
-	const ok = await startLockHeight(v)
 	if (ok) {
 		lockHeightLabel.value = `锁定中 ${v}`
 		uni.showToast({

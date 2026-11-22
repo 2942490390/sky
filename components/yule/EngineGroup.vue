@@ -53,10 +53,11 @@
 </template>
 
 <script setup>
-import {onUnmounted, reactive, ref} from 'vue'
-import {setGoldF32} from '@/common/h5gg.js'
-import {clearSceneBrightnessAddr, setSceneBrightness, stopSceneBrightnessLoop} from '@/common/scene.js'
-import {globalOffline, setSkipAnim, stopGlobalOffline, stopWallLoop, wallLoop} from '@/common/entertainment.js'
+import { onUnmounted, reactive, ref } from 'vue'
+import { setGoldF32 } from '@/common/h5gg.js'
+import { clearSceneBrightnessAddr, setSceneBrightness, stopSceneBrightnessLoop } from '@/common/scene.js'
+import { globalOffline, setSkipAnim, stopGlobalOffline, stopWallLoop, wallLoop } from '@/common/entertainment.js'
+import { usePrompt } from '@/utils/usePrompt.js'
 
 const swState = reactive({ wall: false, skipAnim: false, offline: false })
 const brightnessValue = ref(0.3)
@@ -68,9 +69,23 @@ async function onBrightnessChange(e) {
 }
 
 async function inputGoldF32() {
-	const input = prompt('请输入高度(F32)：', '0')
+	const input = await usePrompt({
+		title: '设置高度',
+		defaultValue: ''
+	})
 	if (input === null || input === '') return
-	await setGoldF32(input)
+	const raw = String(input).trim()
+	if (raw === '') return
+
+	const v = Number(raw)
+	if (!Number.isFinite(v)) {
+		uni.showToast({
+			icon: 'none',
+			title: '请输入有效数字'
+		})
+		return
+	}
+	await setGoldF32(v)
 }
 
 function onWall(e) { swState.wall = e.detail.value; wallLoop(e.detail.value) }
