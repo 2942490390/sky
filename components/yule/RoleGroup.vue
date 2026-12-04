@@ -71,6 +71,15 @@
             </view>
             <switch :checked="swState.wy" color="#FFD966" style="transform: scale(0.75)" @change="onchangeWY" />
         </view>
+		
+		<!-- 一飞冲天 -->
+		<view class="sky-task">
+		    <view class="task-left">
+		        <text class="fa-solid fa-infinity"></text>
+		        <text>一飞冲天</text>
+		    </view>
+		    <switch :checked="swState.up" color="#FFD966" style="transform: scale(0.75)" @change="onchangeUp" />
+		</view>
 
         <!-- 无限能量 -->
         <view class="sky-task">
@@ -314,6 +323,7 @@ import {
     setWingBurst,
     setWingCount,
     setWY,
+	setFly,
     stopBigJumpLoop
 } from '@/common/h5gg.js'
 
@@ -362,7 +372,8 @@ const swState = reactive({
     invisible: false,
     noWingGuard: false,
     antiReport: false,
-    friendTree: false
+    friendTree: false,
+	up: false
 })
 
 const glowValue = ref(1.0)
@@ -581,6 +592,13 @@ async function onchangeWY(e) {
     const ok = await setWY(swState.wy)
     if (!ok) uni.showToast({ icon: 'none', title: '无翼设置失败', duration: 1200 })
 }
+
+async function onchangeUp(e) {
+    swState.up = e.detail.value
+    const ok = await setFly(swState.up)
+    if (!ok) uni.showToast({ icon: 'none', title: '一飞冲天失败', duration: 1200 })
+}
+
 
 function onBigJumpChanging(e) { bigJumpValue.value = e.detail.value }
 

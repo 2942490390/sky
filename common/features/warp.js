@@ -5,6 +5,7 @@ import { getPtr, writeSafe, waitForOffsetsReady } from '../h5gg.js'
 import { setAddr } from '../addressRegistry.js'
 import { map_point, mapIdToName, zhAlias } from '../getMapPoint.js'
 import { speedLoop, stopSpeedLoop } from './energy.js'
+import { readMapName } from '@/common/str-tool/strReader.js'
 
 // ================= 通用 =================
 let warpCsdz = null
@@ -63,7 +64,6 @@ async function findWarpCsdz() {
     }
 
     h5gg.clearResults()
-    h5gg.searchNumber('1487508559', 'I32', '0x130000000', '0x200000000')
     h5gg.searchNumber('1487508559', 'I32', '0x130000000', '0x200000000')
     const count = h5gg.getResultsCount()
 
@@ -134,10 +134,12 @@ export async function executeWarp(targetMapId, targetZhName) {
         if (!rwdzRaw) throw new Error('人物地址无效')
 
         const rwdzBig = typeof rwdzRaw === 'bigint' ? rwdzRaw : BigInt(String(rwdzRaw).trim())
-        const mapIdBig = rwdzBig + 24812n
-        const mapIdAddrHex = '0x' + mapIdBig.toString(16)
+        // 动态扫描定位地图ID地址（不再写死 +24812）
+        const mapIdHit = await adResolveMapIdAddr(rwdzBig)
+        if (!mapIdHit) throw new Error('未能定位地图ID地址')
+        const mapIdAddrHex = mapIdHit.addrHex
 
-        const currentMapI32 = Number(h5gg.getValue(mapIdAddrHex, 'I32'))
+        const currentMapI32 = mapIdHit.value
         setAddr('mapId', mapIdAddrHex, { type: 'I32', value: currentMapI32 })
 
         uni.showToast({ icon: 'none', title: '当前地图ID' + currentMapI32 })
@@ -257,7 +259,6 @@ const AD_FLAG1_VALUE = 80
 const AD_FLAG2_VALUE = -1
 const AD_STR_CLEAR_LEN = 24
 const AD_STR_MAX_LEN = 31
-const AD_RWDZ_MAPID_OFFSET = 24812n
 
 const AD_MAP_SIGNATURES = {
     '-768833570': '1141201306',   // 遇境
@@ -273,13 +274,133 @@ const AD_MAP_NAMES = {
     '1089213403': '故事空间'
 }
 
+// ---- 地图ID 动态扫描配置（替代写死的 AD_RWDZ_MAPID_OFFSET）----
+// 在 rwdz 附近 ±(2^AD_MAPID_SCAN_SHIFT) 范围内按 I32 对齐扫描，
+// 命中 AD_MAP_NAMES 中任一 mapId 即停止
+const AD_MAPID_SCAN_SHIFT = 15        // 半径 2^15 = ±32768 字节
+const AD_MAPID_SCAN_STEP = 4          // I32 对齐步长
+const AD_MAPID_SCAN_CHUNK = 2048      // 每块扫描槽数（分块让出主线程）
+
+// 匹配集合：同时兼容有符号 / 无符号 I32 读取结果
+const AD_MAP_ID_SIGNED = new Set(Object.keys(AD_MAP_NAMES).map(Number))
+const AD_MAP_ID_UNSIGNED = new Set(Object.keys(AD_MAP_NAMES).map(k => Number(k) >>> 0))
+
+/**
+ * 判断一个 I32 读值是否属于 AD_MAP_NAMES 的某个 mapId
+ * @param {number} v
+ * @returns {boolean}
+ */
+function adIsMapIdValue(v) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return false
+    return AD_MAP_ID_SIGNED.has(v) || AD_MAP_ID_UNSIGNED.has(v >>> 0)
+}
+
 let adRymAddr = null
 let adRym = null
+let adLevelLoc = null
 let adStrAddr = null
 let adFlag1Addr = null
 let adFlag2Addr = null
 let adInited = false
 let adCurrentMapId = null
+
+// 缓存：地图ID 相对 rwdz 的字节偏移（首次扫描命中后记住，后续直接读）
+let adMapIdOffset = null
+
+/**
+ * 在 rwdz 附近按 I32 扫描，命中 AD_MAP_NAMES 中任一 mapId 即停止。
+ * 扫描顺序：0, +4, -4, +8, -8 ...（中心向外，优先命中离 rwdz 最近的候选）
+ * 分块执行，块间 setTimeout 让出主线程，避免阻塞 UI。
+ *
+ * @param {bigint} rwdzBig  人物地址
+ * @param {number} [shift]  半径指数，默认 15（±32768）
+ * @returns {Promise<null | {addrHex, value, offset, scanned, total, ms}>}
+ */
+function adScanForMapId(rwdzBig, shift = AD_MAPID_SCAN_SHIFT) {
+    return new Promise((resolve) => {
+        const radius = Math.min(1 << shift, 1 << 20)  // 安全上限 1MB
+        const step = AD_MAPID_SCAN_STEP
+
+        // 预生成偏移序列：0, +4, -4, +8, -8 ...
+        const offsets = [0]
+        for (let d = step; d <= radius; d += step) {
+            offsets.push(d, -d)
+        }
+        const total = offsets.length
+        let i = 0
+        const t0 = Date.now()
+
+        function runChunk() {
+            const end = Math.min(i + AD_MAPID_SCAN_CHUNK, total)
+            for (; i < end; i++) {
+                const off = offsets[i]
+                const target = rwdzBig + BigInt(off)
+                if (target < 0n) continue
+                const addrHex = '0x' + target.toString(16)
+                let v
+                try {
+                    v = Number(h5gg.getValue(addrHex, 'I32'))
+                } catch (e) {
+                    continue
+                }
+                if (adIsMapIdValue(v)) {
+                    resolve({
+                        addrHex,
+                        value: v,
+                        offset: off,
+                        scanned: i + 1,
+                        total,
+                        ms: Date.now() - t0
+                    })
+                    return
+                }
+            }
+            if (i < total) {
+                setTimeout(runChunk, 0)
+            } else {
+                resolve(null)
+            }
+        }
+        runChunk()
+    })
+}
+
+/**
+ * 解析当前地图ID地址：优先用缓存偏移，失效则重新扫描。
+ * @param {bigint} rwdzBig
+ * @returns {Promise<null | {addrHex, value, offset, cached?}>}
+ */
+async function adResolveMapIdAddr(rwdzBig) {
+    // 1) 先试缓存偏移
+    if (adMapIdOffset !== null) {
+        const target = rwdzBig + BigInt(adMapIdOffset)
+        if (target >= 0n) {
+            const addrHex = '0x' + target.toString(16)
+            let v
+            try { v = Number(h5gg.getValue(addrHex, 'I32')) } catch (e) { v = NaN }
+            if (adIsMapIdValue(v)) {
+                return { addrHex, value: v, offset: adMapIdOffset, cached: true }
+            }
+        }
+        console.warn('[任意门] 地图ID缓存偏移失效，重新扫描。旧偏移 =', adMapIdOffset)
+        adMapIdOffset = null
+    }
+
+    // 2) 重新扫描
+    const hit = await adScanForMapId(rwdzBig)
+    if (hit) {
+        adMapIdOffset = hit.offset
+        console.log(
+            `[任意门] 定位地图ID: addr=${hit.addrHex} value=${hit.value} ` +
+            `offset=${hit.offset >= 0 ? '+' : ''}${hit.offset} ` +
+            `(扫描 ${hit.scanned}/${hit.total} 槽, ${hit.ms}ms)`
+        )
+        return hit
+    }
+
+    console.warn('[任意门] ±2^' + AD_MAPID_SCAN_SHIFT + ' 范围内未找到地图ID')
+    return null
+}
 
 /**
  * 获取当前地图信息的异步函数
@@ -290,7 +411,6 @@ async function adGetCurrentMap() {
     try {
         // 等待偏移量准备就绪
         await waitForOffsetsReady()
-
         let rwdzRaw = null  // 存储原始人物地址的变量
         let retries = 0    // 重试次数计数器
         // 当没有获取到有效地址且重试次数小于5时，继续尝试获取
@@ -311,12 +431,15 @@ async function adGetCurrentMap() {
 
         // 将地址转换为BigInt类型
         const rwdzBig = typeof rwdzRaw === 'bigint' ? rwdzRaw : BigInt(String(rwdzRaw).trim())
-        // 计算地图ID的内存地址
-        const mapIdBig = rwdzBig + AD_RWDZ_MAPID_OFFSET
-        // 将地址转换为十六进制字符串格式
-        const mapIdAddrHex = '0x' + mapIdBig.toString(16)
-        // 从内存中读取地图ID值
-        const curMapId = Number(h5gg.getValue(mapIdAddrHex, 'I32'))
+
+        // 动态扫描定位 mapId 地址
+        const hit = await adResolveMapIdAddr(rwdzBig)
+        if (!hit) {
+            return { id: null, name: '未找到地图ID（扫描失败）', sig: null, addr: null }
+        }
+
+        const mapIdAddrHex = hit.addrHex
+        const curMapId = hit.value
 
         // 如果地图ID无效或为0，返回读取中的状态
         if (!curMapId || curMapId === 0) {
@@ -336,8 +459,8 @@ async function adGetCurrentMap() {
             }
         })
 
-        // 获取当前地图的签名，如果没有则为null
-        const sig = AD_MAP_SIGNATURES[String(curMapId)] || null
+        // 获取当前地图的签名，如果没有则为1141201306
+        const sig = AD_MAP_SIGNATURES[String(curMapId)] || '1141201306'
         // 返回完整的地图信息
         return { id: curMapId, name: curMapName, sig, addr: mapIdAddrHex }
     } catch (e) {
@@ -505,6 +628,7 @@ function adLocateBySignature(searchValue) {
         // 设置各种地址变量
         adRymAddr = chosen.baseAddr
         adRym = chosen.baseAddr + 4
+		adLevelLoc = adRymAddr - 128
         adStrAddr = adRym + AD_STR_OFFSET
         adFlag1Addr = adRym + AD_FLAG1_OFFSET
         adFlag2Addr = adRym + AD_FLAG2_OFFSET
@@ -549,7 +673,7 @@ export async function initAnyDoor() {
     // 检查是否成功获取地图ID
     if (!cur.id) {
         console.warn('[任意门] 无法读取当前地图，初始化失败')
-        return false
+        // return false
     }
     // 输出当前地图信息
     console.log('[任意门] 当前地图: ' + cur.name + ' (I32=' + cur.id + ')' + ', 地址= ' + (cur.addr || '未知'))
@@ -557,21 +681,24 @@ export async function initAnyDoor() {
     // 检查当前地图是否有特征码配置
     if (cur.sig === null) {
         console.warn('[任意门] 当前地图「' + cur.name + '」暂未配置特征码，无法初始化')
-        return false
+        // return false
     }
 
     // 根据特征码进行定位
-    const ok = adLocateBySignature(cur.sig)
+    const ok = adLocateBySignature(cur.sig === null ? '1141201306' : cur.sig)
     // 更新初始化状态
     adInited = ok
     if (ok) {
         // 保存当前地图ID
-        adCurrentMapId = cur.id
+        adCurrentMapId = cur?.id
         // 设置特征码和字符串的地址
         setAddr('任意门特征码', adRymAddr, { type: 'I32' })
         setAddr('任意门字符串', adStrAddr, { type: 'STR' })
         // 输出缓存成功信息
-        console.log('[任意门] 缓存成功，来源地图: ' + cur.name)
+        console.log('[任意门] 缓存成功，来源地图: ' + cur?.name)
+		const strRaw = readMapName('0x' + (adLevelLoc).toString(16))
+		// 设置levelLoc地址，类型为字符串
+		setAddr('levelLoc', adLevelLoc, { type: 'STR', value: strRaw })
     }
     return ok
 }
@@ -612,7 +739,6 @@ export async function goMapAnyDoor(code) {
         // 写入后立即读取并验证
         const afterWrite = adReadString(adStrAddr)
         console.log('[任意门] 写后立即读="' + afterWrite + '" (期望="' + code + '")')
-
 
         // 如果写入后读取的内容不匹配，发出警告
         if (afterWrite !== code) {
@@ -695,6 +821,8 @@ export function clearAnyDoorCache() {
     adFlag2Addr = null
     adInited = false
     adCurrentMapId = null
+    // 同步清除地图ID偏移缓存，下次重新扫描
+    adMapIdOffset = null
 }
 
 export function clearWarpCaches() {

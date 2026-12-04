@@ -23,7 +23,7 @@ export const GROUPS = {
 //   F32/I32/I64/U64... = 直接按该类型读
 export const ADDR_META = {
     // --- 坐标 ---
-    // rwdz: { label: '人物坐标', group: 'coordinate', type: 'BASE', desc: 'rwdz 指针基址，X/Y/Z 起点' },
+	rwdz: { label: '人物坐标基址', group: 'coordinate', type: 'BASE', desc: 'getPtr rwdz 解析结果（= coordX 地址）', noRefresh: true },
     coordX: { label: '坐标 X', group: 'coordinate', type: 'F32', desc: 'rwdz + 0' },
     coordZ: { label: '坐标 Z', group: 'coordinate', type: 'F32', desc: 'rwdz + 4' },
     coordY: { label: '坐标 Y', group: 'coordinate', type: 'F32', desc: 'rwdz + 8' },
@@ -34,7 +34,7 @@ export const ADDR_META = {
     bigjump: { label: '大跳', group: 'movement', type: 'F32', desc: '指针链 bigjump' },
     gysl: { label: '光翼数量', group: 'movement', type: 'I32', desc: '指针链 gysl' },
     zy: { label: '炸翼', group: 'movement', type: 'I32', desc: '指针链 zy' },
-    lockHeight: { label: '锁定高度', group: 'movement', type: 'F32', desc: 'rwdz + 8' },
+    lockHeight: { label: '锁定高度', group: 'movement', type: 'F32', desc: 'rwdz + 4' },
     insituWing: { label: '原地光翼地址', group: 'movement', type: 'BASE', desc: '指针链 insituWing' },
 
     // --- 能量/魔法 ---
@@ -55,6 +55,7 @@ export const ADDR_META = {
 
     // --- 娱乐 ---
     wxyh: { label: '无限烟花', group: 'entertainment', type: 'I32', desc: '指针链 wxyh' },
+    flyAddr: { label: '一飞冲天', group: 'entertainment', type: 'F32', desc: 'I32搜索1050396998联合F32搜索1，验证偏移-64是否是0.43' },
     outfit: { label: '烟花槽位', group: 'entertainment', type: 'I32', desc: '指针链 outfit' },
     wxyha: { label: '烟花数量', group: 'entertainment', type: 'I32', desc: '指针链 wxyha' },
     autoIgnite: { label: '燃烧弹', group: 'entertainment', type: 'F32', desc: '指针链 autoIgnite' },
@@ -83,9 +84,9 @@ export const ADDR_META = {
     nldSelf0: { label: '自身·自身炸', group: 'shield', type: 'F32', desc: 'player1 +0x114' },
 
     // --- 其他 ---
-    mapId: { label: '当前地图ID', group: 'other', type: 'I32', desc: 'rwdz + 24812' },
-    mapName: { label: '当前地图名', group: 'other', type: 'STRING', desc: 'rwdz + 24812' },
-    levelLoc: { label: '当前关卡英文名', group: 'other', type: 'STR', desc: 'rwdz + 12878832' },
+    mapId: { label: '当前地图ID', group: 'other', type: 'I32', desc: '人物地址附近偏移2的15次方之内扫描地图ID' },
+    mapName: { label: '当前地图名', group: 'other', type: 'STRING', desc: '地图ID转地图名' },
+    levelLoc: { label: '当前地图英文名', group: 'other', type: 'STR', desc: '任意门特征码 - 128' },
 
 }
 

@@ -10,14 +10,14 @@ let lockValue = 0
 let lockEnabled = false
 
 /**
- * 获取高度地址（Y 轴，rwdz + 8）
+ * 获取高度地址
  */
 async function getHeightAddr() {
     if (lockAddr && lockAddr > 0) return lockAddr
     const addr = await getPtr('rwdz')
     if (!addr || addr <= 0) return null
-    lockAddr = addr + 8   // ★ Y 轴偏移 +8
-    setAddr('lockHeight', lockAddr, { type: 'F32', note: 'rwdz + 8' })
+    lockAddr = addr + 4
+    setAddr('lockHeight', lockAddr, { type: 'F32', note: 'rwdz + 4' })
     return lockAddr
 }
 

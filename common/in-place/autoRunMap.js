@@ -81,8 +81,8 @@ export async function startAutoRunMap(spots, onProgress) {
                 continue
             }
 
-            // 3.2 等待地图加载 (写字节传送通常需要3-4秒)
-            await safeDelay(4000)
+            // 3.2 等待地图加载
+            await safeDelay(2000)
             if (_stopRequested) throw new Error('cancelled')
 
             // 3.3 吸火
@@ -92,9 +92,6 @@ export async function startAutoRunMap(spots, onProgress) {
                 console.log(`[AutoRun] ${spot.name} 没有找到可吸的烛火`)
                 uni.showToast({ icon: 'none', title: `${spot.name} 没有找到可吸的烛火` })
             }
-
-            // 3.4 等待 5 秒 (给吸火后的恢复留时间)
-            await safeDelay(5000)
         }
 
         if (onProgress) onProgress(spots.length, spots.length, { name: '跑图完成' })

@@ -79,7 +79,6 @@ function searchBurnAddr() {
     try {
         h5gg.clearResults()
         h5gg.searchNumber('1026180643', 'I32', '0x130000000', '0x170000000')
-        h5gg.searchNumber('1026180643', 'I32', '0x130000000', '0x170000000')
         const cnt = h5gg.getResultsCount()
         if (cnt === 0) {
             h5gg.clearResults()
@@ -114,7 +113,10 @@ function searchOneZhahua() {
     try {
         h5gg.clearResults()
         h5gg.searchNumber('1133903872', 'I32', '0x130000000', '0x170000000')
-        h5gg.searchNumber('1133903872', 'I32', '0x130000000', '0x170000000')
+		if(h5gg.getResultsCount() === 0){
+			h5gg.clearResults()
+			return false
+		}
         h5gg.searchNearby('12884901888', 'I64', '0x8')
         h5gg.searchNumber('12884901888', 'I64', '0x130000000', '0x170000000')
         const cnt = h5gg.getResultsCount()
@@ -222,7 +224,7 @@ let xihuoRestoreTimer = null
 /**
  * 执行一次吸火：
  * 1. 搜索并 editAll 到 1000000000
- * 2. 5 秒后自动改回 3.5
+ * 2. 1 秒后自动改回 3.5
  * 返回 true = 吸火成功；false = 没找到
  */
 export async function xihuoOnce() {
@@ -240,7 +242,7 @@ export async function xihuoOnce() {
         h5gg.clearResults()
         h5gg.searchNumber('3.5', 'F32', '0x110000000', '0x200000000')
         h5gg.searchNearby('-1', 'F32', '0x60')
-        h5gg.searchNumber('3.5', 'F32', '0x00000000', '0x200000000')
+        h5gg.searchNumber('3.5', 'F32', '0x110000000', '0x200000000')
 
         const count = h5gg.getResultsCount()
         if (!count) {
@@ -249,7 +251,7 @@ export async function xihuoOnce() {
         }
 
         h5gg.editAll('1000000000', 'F32')
-        await customDelay(5000)
+        await customDelay(1000)
         h5gg.editAll('3.5', 'F32')
         h5gg.clearResults()
     } catch (e) {

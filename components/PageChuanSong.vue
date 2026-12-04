@@ -582,7 +582,6 @@ function clearAnyDoor() {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin-bottom: 8px;
 	flex-shrink: 0;
 }
 
@@ -633,7 +632,7 @@ function clearAnyDoor() {
 	color: #475569;
 	font-size: 11px;
 	outline: none;
-	margin-bottom: 8px;
+	margin: 3px 0;
 	transition: border-color .15s;
 	font-family: inherit;
 	box-sizing: border-box;
@@ -656,7 +655,7 @@ function clearAnyDoor() {
 	overflow-x: hidden;
 	display: flex;
 	flex-direction: column;
-	gap: 5px;
+	gap: 3px;
 	scrollbar-width: none;
 	-ms-overflow-style: none;
 	padding-right: 2px;
@@ -672,7 +671,7 @@ function clearAnyDoor() {
 	flex-shrink: 0;
 	width: 100%;
 	height: 32px;
-	padding: 2px;
+	padding: 1.5px;
 	border: 1px solid rgba(255, 255, 255, 0.4);
 	border-radius: 16px;
 	background: rgba(255, 255, 255, 0.25);
@@ -770,7 +769,7 @@ function clearAnyDoor() {
 
 /* ===== 状态条 ===== */
 .warp-status {
-	margin: 0 0 8px;
+	margin: 0px 0 3px 0;
 	padding: 8px 12px;
 	border-radius: 6px;
 	font-size: 12px;

@@ -6,8 +6,10 @@ import {
 import {
 	AUTO_RUN_POINTS
 } from './autoRunPoints.js'
-import { setAddr, invalidateAddr } from './addressRegistry.js'
-import { readMapName } from './str-tool/strReader.js'
+import {
+	setAddr,
+	invalidateAddr
+} from './addressRegistry.js'
 
 // ================= 缓存状态 =================
 let coordTimer = null
@@ -23,7 +25,9 @@ export function invalidateRwdzCache() {
 	cachedXAddr = 0
 	cachedFlagAddr = 0
 	cachedKey35Addr = 0
-	invalidateAddr('coordX'); invalidateAddr('coordZ'); invalidateAddr('coordY')
+	invalidateAddr('coordX');
+	invalidateAddr('coordZ');
+	invalidateAddr('coordY')
 }
 /**
  * 注册坐标地址的函数
@@ -31,21 +35,23 @@ export function invalidateRwdzCache() {
  * @param {number} flagAddr - 标志地址
  */
 function registerCoordAddrs(xAddr, flagAddr) {
-	// 设置基础地址
-	// setAddr('rwdz', xAddr, { type: 'BASE' })
 	// 设置X坐标地址，类型为32位浮点数
-	setAddr('coordX', xAddr, { type: 'F32' })
+	setAddr('coordX', xAddr, {
+		type: 'F32'
+	})
 	// 设置Z坐标地址，类型为32位浮点数，偏移量为4字节
-	setAddr('coordZ', xAddr + 4, { type: 'F32' })
+	setAddr('coordZ', xAddr + 4, {
+		type: 'F32'
+	})
 	// 设置Y坐标地址，类型为32位浮点数，偏移量为8字节
-	setAddr('coordY', xAddr + 8, { type: 'F32' })
+	setAddr('coordY', xAddr + 8, {
+		type: 'F32'
+	})
 	// 设置标志地址，类型为十六进制，并读取其值
-	setAddr('flagAddr', flagAddr, { type: 'HEX', value: readHexU32(flagAddr) })
-	// 读取地图名称原始数据，地址为xAddr + 12878832
-	const strRaw = readMapName('0x' + (xAddr + 12878832).toString(16))
-	const str = strRaw.substring(0, strRaw.indexOf("?"))
-	// 设置levelLoc地址，类型为字符串，值为处理后的str
-	setAddr('levelLoc', xAddr + 12878832, { type: 'STR', value: str })
+	setAddr('flagAddr', flagAddr, {
+		type: 'HEX',
+		value: readHexU32(flagAddr)
+	})
 }
 // ================= 缓存有效性校验 =================
 // 用缓存的地址读一次，校验特征值是否还对，对就返回坐标，否则返回 null
@@ -75,16 +81,83 @@ function readFromCache() {
 		return null
 	}
 }
+// 人物地址（保留原全局变量，记录最后一次命中的 x 地址）
+let playerAddr = 0
 
-// 首次定位：走 getPtr('rwdz') 拿到 x 地址，回灌缓存，返回坐标
-async function readByPtrAndCache() {
-	let xAddr
+/**
+ * 搜索玩家坐标地址（特征码定位）
+ * 命中条件：flag 地址 -212 处 == 5 且 -188 处 == 35
+ * 命中后 x 地址 = flag 地址 - 148（与 getPtr('rwdz') 返回的 x 地址一致）
+ *
+ * @returns {number} 命中返回 x 地址（>0）；未命中/异常返回 0
+ */
+function searchPlayerAddr() {
 	try {
-		xAddr = await getPtr('rwdz')
-	} catch {
-		return null
+		h5gg.clearResults()
+		h5gg.searchNumber('-1061397986', 'I32', '0x130000000', '0x170000000')
+		// h5gg.searchNearby('35', 'I32', '0x60')
+		//h5gg.searchNearby('3779', 'I32', '0x60')
+		// h5gg.searchNumber('3779', 'I32', '0x130000000', '0x170000000')
+		const cnt = h5gg.getResultsCount()
+		if (cnt === 0) {
+			h5gg.clearResults()
+			return 0
+		}
+		const results = h5gg.getResults(cnt)
+		if (!results || results.length === 0) {
+			h5gg.clearResults()
+			return 0
+		}
+
+		let foundXAddr = 0
+		for (let i = 0; i < results.length; i++) {
+			const addr = Number(results[i].address)
+			if (!addr || addr <= 0) continue
+			const add212 = addr - 212
+			const add188 = addr - 188
+			const v5 = Number(h5gg.getValue(add212, 'I32'))
+			const v35 = Number(h5gg.getValue(add188, 'I32'))
+			if (v5 === 5 && v35 === 35) {
+				// flag 地址 = addr；x 地址 = flag - 148
+				foundXAddr = addr - 148
+				playerAddr = foundXAddr
+			}
+		}
+		h5gg.clearResults()
+		return foundXAddr
+	} catch (e) {
+		h5gg.clearResults()
+		return 0
 	}
-	if (!xAddr) return null
+}
+
+// 首次定位：
+// 1) 先 searchPlayerAddr() 特征码定位，命中直接回灌缓存；
+// 2) 未命中才回退 getPtr('rwdz')，回灌缓存；
+// 两条路径的缓存布局完全一致（flag = x+148, key35 = x-40）。
+async function readByPtrAndCache() {
+	// ---- 1) 优先特征码搜索 ----
+	let xAddr = searchPlayerAddr()
+
+	if (xAddr) {
+		console.log('[coordRunner] 特征码命中 xAddr = 0x' + xAddr.toString(16))
+	}
+
+	// ---- 2) 特征码失败才走 getPtr('rwdz') ----
+	if (!xAddr) {
+		try {
+			const raw = await getPtr('rwdz')
+			if (raw) {
+				// getPtr 可能返回 bigint 或 number，统一成 number，
+				// 保证后续 cachedXAddr + 4 / +8 计算一致
+				xAddr = typeof raw === 'bigint' ? Number(raw) : Number(raw)
+			}
+		} catch {
+			return null
+		}
+		if (!xAddr) return null
+		console.log('[coordRunner] 特征码未命中，回退 getPtr rwdz = 0x' + xAddr.toString(16))
+	}
 
 	try {
 		const x = Number(h5gg.getValue('0x' + xAddr.toString(16), 'F32'))
@@ -112,7 +185,7 @@ async function readByPtrAndCache() {
 /**
  * 读一次坐标：
  * 1. 有缓存 → 校验缓存，有效直接用
- * 2. 无缓存/缓存失效 → getPtr 定位一次，回灌缓存
+ * 2. 无缓存/缓存失效 → 特征码定位优先，失败回退 getPtr('rwdz')，回灌缓存
  */
 export async function readCoordOnce() {
 	const cached = readFromCache()
@@ -231,7 +304,7 @@ export async function startAutoRun(opts = {}) {
 					stopAutoRun()
 					try {
 						onFinish && onFinish()
-					} catch (e) { }
+					} catch (e) {}
 					return
 				}
 				const p = AUTO_RUN_POINTS[autoRunIndex]
@@ -239,7 +312,7 @@ export async function startAutoRun(opts = {}) {
 				if (!autoRunRunning) return
 				try {
 					onStep && onStep(autoRunIndex, AUTO_RUN_POINTS.length)
-				} catch (e) { }
+				} catch (e) {}
 				autoRunIndex++
 			} catch (e) {
 				console.error('[coordRunner] step 异常:', e)

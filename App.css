@@ -147,7 +147,7 @@ uni-toast,
     height: 100%;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 3px;
     overflow-y: auto;
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -172,14 +172,14 @@ uni-toast,
 .map-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 3px;
 }
 
 .sky-task {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 2px;
+    padding: 1.5px;
     background: rgba(255, 255, 255, 0.25);
     backdrop-filter: blur(8px);
     border: 1px solid rgba(255, 255, 255, 0.4);
@@ -222,12 +222,11 @@ uni-toast,
 
 .sky-btn-toggle {
     /* padding: 6px 18px; */
-    background: #7C9EB2;
+    background: #FFD966;
     border: none;
     border-radius: 40px;
-    color: white;
-    font-weight: 600;
-    font-size: 13px;
+    color: #4a3b1f;
+    font-size: inherit;
     cursor: pointer;
     transition: 0.15s ease;
 }

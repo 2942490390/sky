@@ -2,7 +2,7 @@
 	<view class="left-area">
 		<view v-for="(item, index) in navItems" :key="index" class="sidebar-list"
 			:class="{ active: activeIndex === index }" @click="emit('change', index)">
-			<text :class="item.icon"></text>
+			<text class="nav-icon" :class="item.icon"></text>
 			<text>{{ item.label }}</text>
 		</view>
 	</view>
@@ -61,7 +61,7 @@ const navItems = [{
 
 .left-area {
 	flex: 0 0 15%;
-	/* ★ 固定占 20% 宽 */
+	/* ★ 固定占 15% 宽 */
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
@@ -92,7 +92,6 @@ const navItems = [{
 	align-items: center;
 	gap: 8px;
 	flex-shrink: 0;
-	cursor: pointer;
 	-webkit-tap-highlight-color: transparent;
 	touch-action: manipulation;
 	user-select: none;
@@ -102,5 +101,20 @@ const navItems = [{
 .sidebar-list.active {
 	background: rgba(211, 211, 211, 0.5);
 	border-color: white;
+}
+
+/* ===== 竖屏窄屏（≤320px）：隐藏图标，仅留文字 ===== */
+@media (max-width: 320px) {
+	.sidebar-list .nav-icon {
+		display: none !important;
+	}
+
+	.sidebar-list {
+		justify-content: center;
+		text-align: center;
+		gap: 0;
+		padding: 8rpx 4rpx;
+		font-size: 12px;
+	}
 }
 </style>

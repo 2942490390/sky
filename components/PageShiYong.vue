@@ -58,6 +58,15 @@
 			</view>
 			<switch :checked="swState.wxnl" color="#FFD966" style="transform: scale(0.75)" @change="wxnl" />
 		</view>
+		
+		<!-- 无限氧气 -->
+		<view class="sky-task">
+			<view class="task-left">
+				<text class="fa-solid fa-bolt"></text>
+				<text>无限氧气</text>
+			</view>
+			<switch :checked="swState.wxyq" color="#FFD966" style="transform: scale(0.75)" @change="wxyq" />
+		</view>
 
 		<!-- 自燃全开 -->
 		<view class="sky-task">
@@ -115,6 +124,7 @@ import {
 	burnLoop,
 	clearCandleAddr,
 	energyLoop,
+	oxygenLoop,
 	setCandleVisibility,
 	speedLoop,
 	stopBloomLoop,
@@ -144,7 +154,8 @@ const swState = reactive({
 	burn: false,
 	bloom: false,
 	yclz: false,
-	xihuo: false
+	xihuo: false,
+	wxyq: false
 })
 
 // ===== 坐标 =====
@@ -220,7 +231,14 @@ function wxnl(e) {
 	energyLoop(checked)
 }
 
-// ===== 吸火（一次性，5秒后自动关闭开关） =====
+// ===== 无限能量 =====
+function wxyq(e) {
+	const checked = e.detail.value
+	swState.wxyq = checked
+	oxygenLoop(checked)
+}
+
+// ===== 吸火（自动关闭开关） =====
 let xihuoBusy = false
 
 async function xihuo(e) {
@@ -244,10 +262,9 @@ async function xihuo(e) {
 
 		if (ok) {
 			uni.showToast({ icon: 'none', title: '已吸取烛火' })
-			// 5 秒后自动关闭开关（与 burnBloom.js 里的还原时间对齐）
 			setTimeout(() => {
 				swState.xihuo = false
-			}, 5000)
+			}, 1000)
 		} else {
 			uni.showToast({ icon: 'none', title: '附近没有可吸取的烛火' })
 			swState.xihuo = false
