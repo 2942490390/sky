@@ -444,8 +444,76 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      max-height: 120px;
+    }
+
+    /* ★ 快照列表本身改为纵向分组容器 */
+    #snapList {
+      display: flex;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 8px;
+      max-height: 260px;
       overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    #snapList::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    #snapList::-webkit-scrollbar-track {
+      background: #0d1117;
+    }
+
+    #snapList::-webkit-scrollbar-thumb {
+      background: #30363d;
+      border-radius: 3px;
+    }
+
+    .snap-empty-hint {
+      color: #6e7681;
+      font-size: 12px;
+      padding: 8px 4px;
+      line-height: 1.6;
+    }
+
+    /* ★ 快照文件夹分组 */
+    .snap-folder-group {
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      background: #0d1117;
+      padding: 8px;
+    }
+
+    .snap-folder-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 2px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #c9d1d9;
+      border-bottom: 1px dashed #21262d;
+      margin-bottom: 8px;
+    }
+
+    .snap-folder-head .fi-icon {
+      font-size: 13px;
+    }
+
+    .snap-folder-head .fi-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .snap-folder-head .fi-count {
+      background: #21262d;
+      border-radius: 10px;
+      padding: 0 7px;
+      font-size: 10px;
+      color: #8b949e;
+      font-weight: 500;
     }
 
     .snap-chip {
@@ -522,6 +590,19 @@
       opacity: 1;
     }
 
+    /* ★ 移动按钮 */
+    .snap-chip .move {
+      color: #58a6ff;
+      font-size: 13px;
+      margin-left: 2px;
+      padding: 0 2px;
+      opacity: .65;
+    }
+
+    .snap-chip .move:active {
+      opacity: 1;
+    }
+
     .snap-chip .anchor-badge {
       font-size: 9px;
       background: #f0883e;
@@ -544,6 +625,11 @@
 
     .modal-mask.show {
       display: flex;
+    }
+
+    .modal-mask.center {
+      align-items: center;
+      padding: 16px;
     }
 
     .modal {
@@ -861,6 +947,132 @@
       color: #58a6ff;
       font-family: "SF Mono", Menlo, Consolas, monospace;
     }
+
+    /* ===== 文件夹管理 / 选择 ===== */
+    .folder-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid #161b22;
+    }
+
+    .folder-item:hover {
+      background: #161b22;
+    }
+
+    .folder-item .fi-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .folder-item .fi-icon {
+      font-size: 16px;
+      flex: 0 0 auto;
+    }
+
+    .folder-item .fi-name {
+      color: #c9d1d9;
+      font-weight: 600;
+      font-size: 14px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .folder-item .fi-count {
+      color: #6e7681;
+      font-size: 11px;
+      background: #21262d;
+      border-radius: 10px;
+      padding: 1px 7px;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .folder-item .fi-actions {
+      display: flex;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+
+    .folder-pick-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid #161b22;
+      cursor: pointer;
+      transition: background .15s;
+    }
+
+    .folder-pick-item:hover,
+    .folder-pick-item:active {
+      background: #161b22;
+    }
+
+    .folder-pick-item .fi-icon {
+      font-size: 18px;
+    }
+
+    .folder-pick-item .fi-name {
+      flex: 1;
+      color: #c9d1d9;
+      font-size: 14px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .folder-pick-item .fi-count {
+      color: #6e7681;
+      font-size: 11px;
+      flex: 0 0 auto;
+    }
+
+    /* ★ 命名对话框 */
+    .name-dialog {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 14px;
+      padding: 18px;
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: slideUp .2s ease;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .55);
+    }
+
+    .name-dialog-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #c9d1d9;
+    }
+
+    .name-dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    #nameMask {
+      z-index: 200;
+    }
+
+    #folderPickMask {
+      z-index: 150;
+    }
+
+    #folderMask {
+      z-index: 140;
+    }
   </style>
 </head>
 
@@ -904,6 +1116,7 @@
     <div class="row">
       <button class="btn small" id="saveSnapBtn">💾 保存快照</button>
       <button class="btn small" id="toggleSnapBtn">🗂 快照列表</button>
+      <button class="btn small" id="folderMgrBtn">📁 文件夹</button>
       <button class="btn primary small" id="matchBtn">🔗 匹配特征码</button>
       <button class="btn warn small" id="clearSnapBtn">🗑 清空</button>
       <button class="btn small" id="colCfgBtn" title="配置显示哪些列">⚙ 列配置</button>
@@ -1006,6 +1219,65 @@
     </div>
   </div>
 
+  <!-- ★ 文件夹管理模态框 -->
+  <div class="modal-mask" id="folderMask">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="title">
+          📁 快照文件夹管理
+          <small>新建 / 重命名 / 删除文件夹，删除会连带删除其中的快照</small>
+        </div>
+        <button class="btn primary" id="folderCloseBtn">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-scroll">
+          <div id="folderList"></div>
+        </div>
+        <div class="colcfg-actions">
+          <button class="btn primary small" id="folderNewBtn">＋ 新建文件夹</button>
+        </div>
+        <div class="colcfg-tip">
+          提示：保存快照时会让你选择放入哪个文件夹；没有文件夹时需先新建一个。
+          在快照列表里点击快照右侧的 📁 可把该快照移动到别的文件夹。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ★ 文件夹选择模态框（保存 / 移动） -->
+  <div class="modal-mask" id="folderPickMask">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="title">
+          <span id="folderPickTitle">选择文件夹</span>
+          <small id="folderPickSub">点击一个文件夹即可放入</small>
+        </div>
+        <button class="btn" id="folderPickCancelBtn">取消</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-scroll">
+          <div id="folderPickList"></div>
+        </div>
+        <div class="colcfg-actions">
+          <button class="btn primary small" id="folderPickNewBtn">＋ 新建文件夹并使用</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ★ 通用命名对话框 -->
+  <div class="modal-mask center" id="nameMask">
+    <div class="name-dialog">
+      <div class="name-dialog-title" id="nameTitle">新建文件夹</div>
+      <input class="addr-input" id="nameInput" type="text" placeholder="输入文件夹名称"
+        autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;flex:none;">
+      <div class="name-dialog-actions">
+        <button class="btn" id="nameCancelBtn">取消</button>
+        <button class="btn primary" id="nameOkBtn">确定</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       'use strict';
@@ -1072,6 +1344,24 @@
       var $diagMeta = document.getElementById('diagMeta');
       var $diagList = document.getElementById('diagList');
 
+      // ★ 文件夹相关 DOM
+      var $folderMgrBtn = document.getElementById('folderMgrBtn');
+      var $folderMask = document.getElementById('folderMask');
+      var $folderCloseBtn = document.getElementById('folderCloseBtn');
+      var $folderList = document.getElementById('folderList');
+      var $folderNewBtn = document.getElementById('folderNewBtn');
+      var $folderPickMask = document.getElementById('folderPickMask');
+      var $folderPickTitle = document.getElementById('folderPickTitle');
+      var $folderPickSub = document.getElementById('folderPickSub');
+      var $folderPickList = document.getElementById('folderPickList');
+      var $folderPickCancelBtn = document.getElementById('folderPickCancelBtn');
+      var $folderPickNewBtn = document.getElementById('folderPickNewBtn');
+      var $nameMask = document.getElementById('nameMask');
+      var $nameTitle = document.getElementById('nameTitle');
+      var $nameInput = document.getElementById('nameInput');
+      var $nameOkBtn = document.getElementById('nameOkBtn');
+      var $nameCancelBtn = document.getElementById('nameCancelBtn');
+
       var state = {
         range: 1024,
         step: 4,
@@ -1086,8 +1376,9 @@
         colWidths: { off: 50, addr: 80, hex: 90, str: 240, I8: 40, I16: 50, I32: 80, I64: 130, F32: 60, F64: 130 },
         rawI64: [],
         snapshots: [],
+        folders: [],              // ★ 文件夹列表
         selectedSnapIds: new Set(),
-        strMaxBytes: 64,     // ★ 字符串最大字节数
+        strMaxBytes: 64,
         visibleCols: {}
       };
 
@@ -1392,9 +1683,8 @@
 
       // ============================================================
       // 粘贴地址：惰性函数（首次点击才初始化实际实现）
-      // 优先 Clipboard API → 失败回退 execCommand → 再失败提示手动粘贴
       // ============================================================
-      var pasteImpl = null;   // 真正的实现，首次点击时才创建并缓存
+      var pasteImpl = null;
 
       function pasteTextBtn() {
         if (!pasteImpl) {
@@ -1414,7 +1704,6 @@
               return false;
             }
 
-            // 传统 textarea + execCommand('paste')，移动端 WebView 大概率失败
             function fallbackPaste() {
               var ta = document.createElement('textarea');
               ta.style.position = 'fixed';
@@ -1433,21 +1722,17 @@
               document.body.removeChild(ta);
 
               if (!ok) {
-                // 最终兜底：聚焦输入框，让用户手动长按粘贴
                 $addrInput.focus();
                 $addrInput.select();
                 setStatus('当前环境禁止脚本读剪贴板，请长按输入框手动粘贴', 'err');
               }
             }
 
-            // 返回实际执行函数
             return function doPaste() {
-              // 现代 Clipboard API（需安全上下文 + 用户手势）
               if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
                 navigator.clipboard.readText().then(function (text) {
                   applyText(text);
                 }).catch(function () {
-                  // 常见于 http / 非安全上下文 / WebView 无权限
                   fallbackPaste();
                 });
               } else {
@@ -1456,7 +1741,6 @@
             };
           })();
         }
-        // ★ 关键：首次创建后立即执行，后续每次点击也都会转发执行
         return pasteImpl.apply(this, arguments);
       }
 
@@ -1628,7 +1912,6 @@
         }
         if (!row) return;
         if (!row._strDecoded || !row._strBytes) {
-          // 强制重新诊断
           row._strLoaded = false;
           ensureRowString(row);
         }
@@ -1652,7 +1935,6 @@
 
         var html = '';
         var all = dec.all || [];
-        // 按分数降序
         var sorted = all.slice().sort(function (a, b) { return b.score - a.score; });
         for (var i = 0; i < sorted.length; i++) {
           var it = sorted[i];
@@ -1838,6 +2120,207 @@
         applyColCfgChange();
       }
 
+      // ============================================================
+      // ★★★ 通用命名对话框
+      // ============================================================
+      var _nameCb = null;
+
+      function openNameDialog(title, initial, placeholder, cb) {
+        $nameTitle.textContent = title || '输入名称';
+        $nameInput.value = initial || '';
+        $nameInput.placeholder = placeholder || '请输入名称';
+        _nameCb = cb || null;
+        $nameMask.classList.add('show');
+        setTimeout(function () {
+          try { $nameInput.focus(); $nameInput.select(); } catch (e) { }
+        }, 60);
+      }
+
+      function closeNameDialog() { $nameMask.classList.remove('show'); _nameCb = null; }
+
+      $nameOkBtn.addEventListener('click', function () {
+        var v = $nameInput.value.trim();
+        if (!v) { $nameInput.focus(); return; }
+        var cb = _nameCb;
+        closeNameDialog();
+        if (cb) cb(v);
+      });
+      $nameCancelBtn.addEventListener('click', closeNameDialog);
+      $nameMask.addEventListener('click', function (e) { if (e.target === $nameMask) closeNameDialog(); });
+      $nameInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); $nameOkBtn.click(); }
+        else if (e.key === 'Escape') { e.preventDefault(); closeNameDialog(); }
+      });
+
+      // ============================================================
+      // ★★★ 文件夹数据管理
+      // ============================================================
+      function genFolderId() {
+        return 'fld_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      }
+
+      function getFolder(fid) {
+        for (var i = 0; i < state.folders.length; i++) {
+          if (state.folders[i].id === fid) return state.folders[i];
+        }
+        return null;
+      }
+
+      function countSnapInFolder(fid) {
+        var n = 0;
+        for (var i = 0; i < state.snapshots.length; i++) {
+          if (state.snapshots[i].folderId === fid) n++;
+        }
+        return n;
+      }
+
+      function createFolder(name) {
+        name = String(name || '').trim();
+        if (!name) return null;
+        var f = { id: genFolderId(), name: name, createdAt: new Date().toISOString() };
+        state.folders.push(f);
+        saveSnapshots();
+        renderFolderList();
+        renderSnapPanel();
+        return f;
+      }
+
+      function renameFolder(fid) {
+        var f = getFolder(fid);
+        if (!f) return;
+        openNameDialog('重命名文件夹', f.name, '输入新的文件夹名称', function (name) {
+          f.name = name;
+          saveSnapshots();
+          renderFolderList();
+          renderSnapPanel();
+          setStatus('文件夹已重命名为「' + name + '」', 'ok');
+        });
+      }
+
+      function deleteFolder(fid) {
+        var f = getFolder(fid);
+        if (!f) return;
+        var cnt = countSnapInFolder(fid);
+        var msg = '确定删除文件夹「' + f.name + '」吗？';
+        if (cnt > 0) msg += '\n其中的 ' + cnt + ' 个快照也会被一并删除，且不可恢复。';
+        if (!confirm(msg)) return;
+
+        var removedIds = [];
+        state.snapshots.forEach(function (s) {
+          if (s.folderId === fid) removedIds.push(s.id);
+        });
+        state.folders = state.folders.filter(function (x) { return x.id !== fid; });
+        state.snapshots = state.snapshots.filter(function (s) { return s.folderId !== fid; });
+        removedIds.forEach(function (id) { state.selectedSnapIds.delete(id); });
+
+        saveSnapshots();
+        renderFolderList();
+        renderSnapPanel();
+        setStatus('已删除文件夹「' + f.name + '」' + (cnt ? '（含 ' + cnt + ' 个快照）' : ''), 'ok');
+      }
+
+      function moveSnapshotToFolder(snapId, folderId) {
+        var snap = null;
+        for (var i = 0; i < state.snapshots.length; i++) {
+          if (state.snapshots[i].id === snapId) { snap = state.snapshots[i]; break; }
+        }
+        if (!snap) return;
+        if (snap.folderId === folderId) return;
+        snap.folderId = folderId;
+        saveSnapshots();
+        renderSnapPanel();
+        renderFolderList();
+        var f = getFolder(folderId);
+        setStatus('快照已移动到「' + (f ? f.name : '未知') + '」', 'ok');
+      }
+
+      function renderFolderList() {
+        if (!$folderList) return;
+        if (!state.folders.length) {
+          $folderList.innerHTML = '<div class="sig-empty" style="padding:44px 12px;height:auto;">' +
+            '<div class="icon">📁</div><div>还没有文件夹</div>' +
+            '<div style="font-size:12px;color:#6e7681">点击下方「＋ 新建文件夹」开始整理快照</div></div>';
+          return;
+        }
+        var html = '';
+        state.folders.forEach(function (f) {
+          var cnt = countSnapInFolder(f.id);
+          html += '<div class="folder-item" data-fid="' + f.id + '">' +
+            '<div class="fi-main">' +
+            '<span class="fi-icon">📁</span>' +
+            '<span class="fi-name">' + escapeHtml(f.name) + '</span>' +
+            '<span class="fi-count">' + cnt + ' 个</span>' +
+            '</div>' +
+            '<div class="fi-actions">' +
+            '<button class="btn small" data-act="rename" data-fid="' + f.id + '">重命名</button>' +
+            '<button class="btn small warn" data-act="del" data-fid="' + f.id + '">删除</button>' +
+            '</div>' +
+            '</div>';
+        });
+        $folderList.innerHTML = html;
+      }
+
+      function openFolderMgr() {
+        renderFolderList();
+        $folderMask.classList.add('show');
+      }
+      function closeFolderMgr() { $folderMask.classList.remove('show'); }
+
+      // ============================================================
+      // ★★★ 文件夹选择器（保存 / 移动共用）
+      // ============================================================
+      var _pickCb = null;
+
+      function openFolderPicker(title, sub, onPick) {
+        _pickCb = onPick || null;
+        $folderPickTitle.textContent = title || '选择文件夹';
+        $folderPickSub.textContent = sub || '点击一个文件夹即可放入';
+        renderFolderPickList();
+        $folderPickMask.classList.add('show');
+      }
+      function closeFolderPicker() { $folderPickMask.classList.remove('show'); _pickCb = null; }
+
+      function renderFolderPickList() {
+        if (!state.folders.length) {
+          $folderPickList.innerHTML = '<div class="sig-empty" style="padding:44px 12px;height:auto;">' +
+            '<div class="icon">📁</div><div>还没有文件夹</div>' +
+            '<div style="font-size:12px;color:#6e7681">请先点击下方「＋ 新建文件夹并使用」</div></div>';
+          return;
+        }
+        var html = '';
+        state.folders.forEach(function (f) {
+          var cnt = countSnapInFolder(f.id);
+          html += '<div class="folder-pick-item" data-fid="' + f.id + '">' +
+            '<span class="fi-icon">📁</span>' +
+            '<span class="fi-name">' + escapeHtml(f.name) + '</span>' +
+            '<span class="fi-count">' + cnt + ' 个快照</span>' +
+            '</div>';
+        });
+        $folderPickList.innerHTML = html;
+      }
+
+      $folderPickList.addEventListener('click', function (e) {
+        var item = e.target.closest('.folder-pick-item');
+        if (!item) return;
+        var fid = item.dataset.fid;
+        var cb = _pickCb;
+        closeFolderPicker();
+        if (cb) cb(fid);
+      });
+
+      $folderPickNewBtn.addEventListener('click', function () {
+        var cb = _pickCb;
+        openNameDialog('新建快照文件夹', '', '例如：关卡A / 角色属性', function (name) {
+          var f = createFolder(name);
+          if (!f) return;
+          closeFolderPicker();
+          if (cb) cb(f.id);
+        });
+      });
+
+      $folderPickCancelBtn.addEventListener('click', closeFolderPicker);
+      $folderPickMask.addEventListener('click', function (e) { if (e.target === $folderPickMask) closeFolderPicker(); });
+
       // ==================== 快照持久化 ====================
       function genSnapshotId() {
         var s = state.baseAddr + '|' + state.range + '|' + state.step + '|' + state.dir + '|' + Date.now() + '|' + Math.random();
@@ -1847,14 +2330,51 @@
       }
 
       function loadSnapshots() {
-        try { state.snapshots = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); }
-        catch (e) { state.snapshots = []; }
-        if (!Array.isArray(state.snapshots)) state.snapshots = [];
+        var raw = null;
+        try { raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { raw = null; }
+
+        state.folders = [];
+        state.snapshots = [];
+
+        if (Array.isArray(raw)) {
+          // 旧格式：纯快照数组 → 迁移进默认文件夹
+          if (raw.length) {
+            var fid = 'fld_legacy_' + Date.now().toString(36);
+            state.folders.push({ id: fid, name: '默认文件夹', createdAt: new Date().toISOString() });
+            state.snapshots = raw.map(function (s) { s.folderId = fid; return s; });
+            saveSnapshots();
+          }
+        } else if (raw && typeof raw === 'object') {
+          state.folders = Array.isArray(raw.folders) ? raw.folders.filter(function (f) {
+            return f && f.id && f.name;
+          }) : [];
+          state.snapshots = Array.isArray(raw.snapshots) ? raw.snapshots : [];
+
+          // 修复孤儿快照（folderId 无效）
+          var valid = {};
+          state.folders.forEach(function (f) { valid[f.id] = true; });
+          var orphans = state.snapshots.filter(function (s) { return !s.folderId || !valid[s.folderId]; });
+          if (orphans.length) {
+            var f0 = state.folders[0];
+            if (!f0) {
+              f0 = { id: 'fld_restore_' + Date.now().toString(36), name: '未分类', createdAt: new Date().toISOString() };
+              state.folders.push(f0);
+            }
+            orphans.forEach(function (s) { s.folderId = f0.id; });
+          }
+        }
+
         renderSnapPanel();
+        renderFolderList();
       }
+
       function saveSnapshots() {
-        try { localStorage.setItem(STORE_KEY, JSON.stringify(state.snapshots)); }
-        catch (e) { setStatus('保存失败：存储已满或不可用', 'err'); }
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify({
+            folders: state.folders,
+            snapshots: state.snapshots
+          }));
+        } catch (e) { setStatus('保存失败：存储已满或不可用', 'err'); }
       }
 
       function currentDataToSnapshot() {
@@ -1869,6 +2389,7 @@
         });
         return {
           id: genSnapshotId(),
+          folderId: null,
           name: state.baseAddr + '  ±' + state.range + '/±' + state.step,
           baseAddress: state.baseAddr,
           baseNum: state.baseNum.toString(),
@@ -1881,21 +2402,50 @@
         };
       }
 
+      // ★ 保存流程：先校验数据 → 没有文件夹就必须新建 → 选择文件夹 → 保存
       function doSaveSnapshot() {
         if (!state.rows.length) { setStatus('没有数据可保存，请先读取', 'err'); return; }
-        state.snapshots.push(currentDataToSnapshot());
+
+        if (!state.folders.length) {
+          openNameDialog('新建快照文件夹', '', '还没有文件夹，先给它取个名字', function (name) {
+            var f = createFolder(name);
+            if (!f) return;
+            doSaveSnapshotToFolder(f.id);
+          });
+          return;
+        }
+
+        openFolderPicker('💾 保存快照 · 选择文件夹', '共 ' + state.folders.length + ' 个文件夹，点击放入', function (fid) {
+          doSaveSnapshotToFolder(fid);
+        });
+      }
+
+      function doSaveSnapshotToFolder(folderId) {
+        var snap = currentDataToSnapshot();
+        if (!snap) { setStatus('没有数据可保存，请先读取', 'err'); return; }
+        snap.folderId = folderId;
+        state.snapshots.push(snap);
         saveSnapshots();
         renderSnapPanel();
-        setStatus('快照已保存（共 ' + state.snapshots.length + ' 个）锚点:' + state.baseAddr, 'ok');
+        renderFolderList();
+
+        var f = getFolder(folderId);
+        setStatus('快照已保存到「' + (f ? f.name : '未知') + '」 · 共 ' + state.snapshots.length + ' 个', 'ok');
+        if (!$snapPanel.classList.contains('show')) $snapPanel.classList.add('show');
       }
+
       function doClearSnapshots() {
-        if (!state.snapshots.length) return;
-        if (!confirm('确定清空所有 ' + state.snapshots.length + ' 个快照吗？')) return;
+        if (!state.snapshots.length && !state.folders.length) return;
+        var msg = '确定清空所有快照吗？';
+        if (state.folders.length) msg += '\n（' + state.folders.length + ' 个文件夹也会一起删除）';
+        if (!confirm(msg)) return;
         state.snapshots = [];
+        state.folders = [];
         state.selectedSnapIds.clear();
         saveSnapshots();
         renderSnapPanel();
-        setStatus('快照已全部清空', 'ok');
+        renderFolderList();
+        setStatus('快照与文件夹已全部清空', 'ok');
       }
       function toggleSnapPanel() { $snapPanel.classList.toggle('show'); }
 
@@ -1905,34 +2455,94 @@
         });
       }
 
+      // ★ 构建单个快照 chip（含移动 / 删除）
+      function buildSnapChip(snap) {
+        var chip = document.createElement('div');
+        chip.className = 'snap-chip' + (state.selectedSnapIds.has(snap.id) ? ' selected' : '');
+        var date = new Date(snap.timestamp);
+        var timeStr = date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+        chip.innerHTML =
+          '<span class="check"></span>' +
+          '<span class="anchor-badge">📌' + escapeHtml(snap.baseAddress) + '</span>' +
+          '<span class="meta"><span class="id">' + escapeHtml(snap.name) + '</span>' +
+          '<span class="sub">' + snap.rowCount + '行 · ' + timeStr + '</span></span>' +
+          '<span class="move" data-move="' + snap.id + '" title="移动到文件夹">📁</span>' +
+          '<span class="del" data-del="' + snap.id + '" title="删除该快照">✕</span>';
+
+        chip.addEventListener('click', function (e) {
+          var t = e.target;
+          if (t && t.dataset && (t.dataset.del || t.dataset.move)) return;
+          if (state.selectedSnapIds.has(snap.id)) state.selectedSnapIds.delete(snap.id);
+          else state.selectedSnapIds.add(snap.id);
+          chip.classList.toggle('selected');
+        });
+
+        var delEl = chip.querySelector('[data-del]');
+        delEl.addEventListener('click', function (e) {
+          e.stopPropagation();
+          state.snapshots = state.snapshots.filter(function (s) { return s.id !== snap.id; });
+          state.selectedSnapIds.delete(snap.id);
+          saveSnapshots();
+          renderSnapPanel();
+          renderFolderList();
+          setStatus('已删除 1 个快照', 'ok');
+        });
+
+        var moveEl = chip.querySelector('[data-move]');
+        moveEl.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (!state.folders.length) {
+            openNameDialog('新建快照文件夹', '', '还没有文件夹，先新建一个', function (name) {
+              var f = createFolder(name);
+              if (f) moveSnapshotToFolder(snap.id, f.id);
+            });
+            return;
+          }
+          openFolderPicker('📁 移动快照到文件夹', '当前：' + (getFolder(snap.folderId) ? getFolder(snap.folderId).name : '未知'), function (fid) {
+            moveSnapshotToFolder(snap.id, fid);
+          });
+        });
+
+        return chip;
+      }
+
+      // ★ 按文件夹分组渲染快照面板
       function renderSnapPanel() {
         $snapList.innerHTML = '';
-        $snapCount.textContent = state.snapshots.length ? ('共 ' + state.snapshots.length + ' 个') : '';
-        state.snapshots.forEach(function (snap) {
-          var chip = document.createElement('div');
-          chip.className = 'snap-chip' + (state.selectedSnapIds.has(snap.id) ? ' selected' : '');
-          var date = new Date(snap.timestamp);
-          var timeStr = date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-          chip.innerHTML =
-            '<span class="check"></span>' +
-            '<span class="anchor-badge">📌' + escapeHtml(snap.baseAddress) + '</span>' +
-            '<span class="meta"><span class="id">' + escapeHtml(snap.name) + '</span>' +
-            '<span class="sub">' + snap.rowCount + '行 · ' + timeStr + '</span></span>' +
-            '<span class="del" data-del="' + snap.id + '">✕</span>';
-          chip.addEventListener('click', function (e) {
-            if (e.target.dataset.del) return;
-            if (state.selectedSnapIds.has(snap.id)) state.selectedSnapIds.delete(snap.id);
-            else state.selectedSnapIds.add(snap.id);
-            chip.classList.toggle('selected');
-          });
-          chip.querySelector('[data-del]').addEventListener('click', function (e) {
-            e.stopPropagation();
-            state.snapshots = state.snapshots.filter(function (s) { return s.id !== snap.id; });
-            state.selectedSnapIds.delete(snap.id);
-            saveSnapshots();
-            renderSnapPanel();
-          });
-          $snapList.appendChild(chip);
+        var total = state.snapshots.length;
+        var fcnt = state.folders.length;
+        $snapCount.textContent = total
+          ? ('共 ' + total + ' 个快照 · ' + fcnt + ' 个文件夹')
+          : (fcnt ? (fcnt + ' 个文件夹 · 暂无快照') : '');
+
+        if (!fcnt) {
+          $snapList.innerHTML = '<div class="snap-empty-hint">还没有文件夹。点击工具栏「📁 文件夹」新建，或直接点「💾 保存快照」按提示新建。</div>';
+          return;
+        }
+
+        state.folders.forEach(function (folder) {
+          var snaps = state.snapshots.filter(function (s) { return s.folderId === folder.id; });
+
+          var group = document.createElement('div');
+          group.className = 'snap-folder-group';
+
+          var head = document.createElement('div');
+          head.className = 'snap-folder-head';
+          head.innerHTML = '<span class="fi-icon">📁</span>' +
+            '<span class="fi-name">' + escapeHtml(folder.name) + '</span>' +
+            '<span class="fi-count">' + snaps.length + '</span>';
+          group.appendChild(head);
+
+          var list = document.createElement('div');
+          list.className = 'snap-list';
+          if (!snaps.length) {
+            list.innerHTML = '<span class="snap-empty-hint" style="padding:0;">（此文件夹暂无快照）</span>';
+          } else {
+            snaps.forEach(function (snap) { list.appendChild(buildSnapChip(snap)); });
+          }
+          group.appendChild(list);
+
+          $snapList.appendChild(group);
         });
       }
 
@@ -2117,6 +2727,24 @@
       $toggleSnapBtn.addEventListener('click', toggleSnapPanel);
       $matchBtn.addEventListener('click', doMatch);
       $clearSnapBtn.addEventListener('click', doClearSnapshots);
+
+      // ★ 文件夹管理
+      $folderMgrBtn.addEventListener('click', openFolderMgr);
+      $folderCloseBtn.addEventListener('click', closeFolderMgr);
+      $folderMask.addEventListener('click', function (e) { if (e.target === $folderMask) closeFolderMgr(); });
+      $folderNewBtn.addEventListener('click', function () {
+        openNameDialog('新建快照文件夹', '', '例如：关卡A / 角色属性', function (name) {
+          var f = createFolder(name);
+          if (f) setStatus('已新建文件夹「' + f.name + '」', 'ok');
+        });
+      });
+      $folderList.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-act]');
+        if (!btn) return;
+        var fid = btn.dataset.fid;
+        if (btn.dataset.act === 'rename') renameFolder(fid);
+        else if (btn.dataset.act === 'del') deleteFolder(fid);
+      });
 
       $modalCloseBtn.addEventListener('click', closeModal);
       $modalMask.addEventListener('click', function (e) { if (e.target === $modalMask) closeModal(); });

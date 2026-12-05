@@ -40,7 +40,7 @@ export async function setFly(value) {
 	if (h5gg.getResultsCount() === 0) return false
 	h5gg.searchNearby('1', 'F32', '0x100')
 	if (h5gg.getResultsCount() === 0) return false
-	h5gg.searchNumber('1', 'I32', '0x100000000', '0x130000000')
+	h5gg.searchNumber('1', 'F32', '0x100000000', '0x130000000')
 	const cnt = h5gg.getResultsCount()
 	if (cnt === 0) return false
 	const result = h5gg.getResults(cnt)

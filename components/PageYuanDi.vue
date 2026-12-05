@@ -215,7 +215,7 @@ function ydgy() {
 
 function jjrw() {
 	h5gg.searchNumber('27491', 'I32', '0x130000000', '0x170000000')
-	h5gg.searchNumber('27491', 'I32', '0x130000000', '0x170000000')
+	if(h5gg.getResultsCount() === 0) return
 	h5gg.editAll('0', 'I32')
 	uni.showToast({ icon: 'none', title: '快去领取' })
 }

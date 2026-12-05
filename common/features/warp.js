@@ -673,7 +673,7 @@ export async function initAnyDoor() {
     // 检查是否成功获取地图ID
     if (!cur.id) {
         console.warn('[任意门] 无法读取当前地图，初始化失败')
-        // return false
+        return false
     }
     // 输出当前地图信息
     console.log('[任意门] 当前地图: ' + cur.name + ' (I32=' + cur.id + ')' + ', 地址= ' + (cur.addr || '未知'))
@@ -681,7 +681,7 @@ export async function initAnyDoor() {
     // 检查当前地图是否有特征码配置
     if (cur.sig === null) {
         console.warn('[任意门] 当前地图「' + cur.name + '」暂未配置特征码，无法初始化')
-        // return false
+        return false
     }
 
     // 根据特征码进行定位
