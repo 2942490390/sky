@@ -82,7 +82,7 @@ export async function startAutoRunMap(spots, onProgress) {
             }
 
             // 3.2 等待地图加载
-            await safeDelay(2000)
+            await safeDelay(4000)
             if (_stopRequested) throw new Error('cancelled')
 
             // 3.3 吸火

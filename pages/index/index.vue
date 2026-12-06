@@ -33,6 +33,7 @@ import PageDaiRen from '@/components/PageDaiRen.vue'
 import PointerChainSearch from '@/components/PointerChainSearch.vue'
 import PageSettings from '@/components/PageSettings.vue'
 import {useReload} from '@/common/useReload.js'
+import {DEFAULT_W,DEFAULT_H} from '@/common/windowLayout.js'
 
 const otherPages = [{
   key: 'yuandi',
@@ -120,8 +121,8 @@ const reload = load.reload
 
 
 // ★ 缩放状态提升到父组件
-const scaleSliderValue = ref(100) // 滑块显示值（60~100）
-const scaleValue = ref(1.0) // 面板缩放（0.6~1.0）
+const scaleSliderValue = ref(DEFAULT_W * 100) // 滑块显示值（60~100）
+const scaleValue = ref(DEFAULT_W) // 面板缩放（0.6~1.0）
 
 // 进度状态
 const progressTotal = ref(0)

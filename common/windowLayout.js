@@ -1,4 +1,6 @@
 // common/windowLayout.js
+const DEFAULT_W = 0.8
+const DEFAULT_H = 0.6
 
 /**
  * 获取设备物理分辨率（竖屏基准）
@@ -21,46 +23,46 @@ function getScreenSize() {
 					sh = s.height
 				}
 			}
-		} catch (e) { }
+		} catch (e) {}
 	}
 
 	if (!sw || !sh || sw === sh) {
 		const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 3
 		const MODELS = [{
-			dpr: 3,
-			w: 430,
-			h: 932
-		},
-		{
-			dpr: 3,
-			w: 393,
-			h: 852
-		},
-		{
-			dpr: 3,
-			w: 390,
-			h: 844
-		},
-		{
-			dpr: 3,
-			w: 428,
-			h: 926
-		},
-		{
-			dpr: 2,
-			w: 414,
-			h: 896
-		},
-		{
-			dpr: 2,
-			w: 375,
-			h: 667
-		},
-		{
-			dpr: 2,
-			w: 320,
-			h: 568
-		}
+				dpr: 3,
+				w: 430,
+				h: 932
+			},
+			{
+				dpr: 3,
+				w: 393,
+				h: 852
+			},
+			{
+				dpr: 3,
+				w: 390,
+				h: 844
+			},
+			{
+				dpr: 3,
+				w: 428,
+				h: 926
+			},
+			{
+				dpr: 2,
+				w: 414,
+				h: 896
+			},
+			{
+				dpr: 2,
+				w: 375,
+				h: 667
+			},
+			{
+				dpr: 2,
+				w: 320,
+				h: 568
+			}
 		]
 		const match = MODELS.find(m => m.dpr === Math.round(dpr)) || MODELS[1]
 		sw = match.w
@@ -94,11 +96,11 @@ function calcRectByMode(mode) {
 
 	let winW, winH
 	if (mode === 'landscape') {
-		winW = Math.floor(screenW * 0.7)
-		winH = Math.floor(screenH * 0.95)
+		winW = Math.floor(screenW * DEFAULT_H)
+		winH = Math.floor(screenH * DEFAULT_W)
 	} else {
-		winW = Math.floor(screenW * 0.95)
-		winH = Math.floor(screenH * 0.8)
+		winW = Math.floor(screenW * DEFAULT_W)
+		winH = Math.floor(screenH * DEFAULT_H)
 	}
 
 	if (winW < 300) winW = 300
@@ -222,7 +224,7 @@ export function initWindowLayout(onChange) {
 
 	// 3. setLayoutAction
 	if (typeof setLayoutAction === 'function') {
-		setLayoutAction(function (w, h) {
+		setLayoutAction(function(w, h) {
 			// console.log('[windowLayout] setLayoutAction 回调:', w, h)
 			const rect = applyByCallbackSize(w, h)
 			// ★ 只有 rect 有效才回调
@@ -240,9 +242,13 @@ function setDraggableArea(x, y, w, h) {
 	try {
 		setWindowDrag(x, y, w, h)
 		return true
-	}
-	catch (e) {
+	} catch (e) {
 		console.error('[windowLayout] setWindowDrag 失败:', e)
 		return false
 	}
+}
+
+export {
+	DEFAULT_W,
+	DEFAULT_H
 }

@@ -1,7 +1,6 @@
 <template>
 	<view class="page teleport-panel">
 		<!-- ==================== 一级：传送环 ==================== -->
-		<view v-if="!activeMap" class="panel-title">传送</view>
 
 		<view v-if="!activeMap" class="teleport-ring">
 			<!-- 波纹 -->
@@ -288,8 +287,7 @@ function clearAnyDoor() {
 	height: 100%;
 	display: flex;
 	flex-direction: column;
-	/* background: #fff; */
-	overflow: hidden;
+	justify-content: space-between;
 }
 
 /* ===== 面板标题 ===== */
@@ -318,10 +316,6 @@ function clearAnyDoor() {
 .teleport-ring {
 	flex: 1;
 	position: relative;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	min-height: 280px;
 }
 
 /* ===== 波纹 ===== */

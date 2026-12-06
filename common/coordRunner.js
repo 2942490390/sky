@@ -350,3 +350,48 @@ export function resetAutoRunModule() {
 	autoRunIndex = 0
 	autoRunStarting = false
 }
+
+/**
+ * ★ 同步获取人物 x 地址（不依赖异步 getPtr）
+ * 1. 缓存有效 → 直接返回 cachedXAddr
+ * 2. 否则同步特征码 searchPlayerAddr() → 命中回灌缓存并返回
+ * 3. 都失败返回 0
+ * @returns {number} x 地址（>0），失败 0
+ */
+export function getPlayerXAddrSync() {
+	// 1) 缓存有效
+	if (cachedXAddr) {
+		try {
+			const hexStr = readHexU32(cachedFlagAddr)
+			if (hexStr === '0xC0BC5A1E') {
+				const c35 = Number(h5gg.getValue('0x' + cachedKey35Addr.toString(16), 'I32'))
+				if (c35 === CHECK_35) {
+					const x = Number(h5gg.getValue('0x' + cachedXAddr.toString(16), 'F32'))
+					const z = Number(h5gg.getValue('0x' + (cachedXAddr + 4).toString(16), 'F32'))
+					const y = Number(h5gg.getValue('0x' + (cachedXAddr + 8).toString(16), 'F32'))
+					if (Number.isFinite(x) && Number.isFinite(z) && Number.isFinite(y)) {
+						return cachedXAddr
+					}
+				}
+			}
+		} catch (e) {}
+		invalidateRwdzCache()
+	}
+
+	// 2) 同步特征码
+	const xAddr = searchPlayerAddr()
+	if (xAddr) {
+		// 回灌缓存
+		cachedXAddr = xAddr
+		cachedFlagAddr = xAddr + 148
+		cachedKey35Addr = xAddr - 40
+		try {
+			registerCoordAddrs(cachedXAddr, cachedFlagAddr)
+		} catch (e) {}
+		console.log('[coordRunner] getPlayerXAddrSync 特征码命中 xAddr=0x' + xAddr.toString(16))
+		return xAddr
+	}
+
+	// 3) 失败
+	return 0
+}
