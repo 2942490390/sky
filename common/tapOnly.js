@@ -1,6 +1,9 @@
 // common/tapOnly.js
 export function installTapOnly(options = {}) {
 	if (typeof document === 'undefined') return () => { }
+	if (typeof globalThis.setWindowTouch === 'function') {
+		setWindowTouch(true)
+	}
 
 	const {
 		moveThreshold = 10,

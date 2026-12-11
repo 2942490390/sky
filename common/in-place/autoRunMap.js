@@ -53,7 +53,7 @@ export async function startAutoRunMap(spots, onProgress) {
         if (!warpR.success) throw new Error('返回遇境失败')
 
         // 等待游戏切图完成
-        await safeDelay(4000)
+        await safeDelay(1000)
         if (_stopRequested) throw new Error('cancelled')
 
         // 2. 开启辅助
@@ -82,7 +82,7 @@ export async function startAutoRunMap(spots, onProgress) {
             }
 
             // 3.2 等待地图加载
-            await safeDelay(4000)
+            await safeDelay(8000)
             if (_stopRequested) throw new Error('cancelled')
 
             // 3.3 吸火

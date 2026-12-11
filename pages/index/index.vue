@@ -4,8 +4,7 @@
     <view class="glass-panel">
       <!-- 内层：真正面板，负责"尺寸 + 缩放 + 视觉" -->
       <view class="glass-inner" :style="{ transform: `scale(${scaleValue})` }">
-        <i ref="reloadIcon" @click="onReloadClick" class="fa-regular fa-circle-xmark reload-icon"
-           :class="{ 'fa-spin': reloading }"/>
+        <i ref="reloadIcon" v-show="activeNav === 0" @click="onReloadClick" class="fa-regular fa-circle-xmark reload-icon" />
         <NavBar :active-index="activeNav" @change="switchPage"/>
         <view class="vertical-divider"></view>
         <view class="right-container">
@@ -134,16 +133,8 @@ const onScaleChange = (val) => {
   scaleValue.value = val / 100
 }
 
-
-const reloading = ref(false)
-
-function onReloadClick() {
-  reloading.value = true
-  reload(1000)
-  // 1000ms 后停止旋转
-  setTimeout(() => {
-    reloading.value = false
-  }, 1000)
+const onReloadClick = () =>  {
+	if(typeof setWindowVisible === 'function') setWindowVisible(false)
 }
 </script>
 
@@ -170,7 +161,7 @@ function onReloadClick() {
   clip-path: inset(0 round 13px);
   width: var(--panel-w, 596px);
   height: var(--panel-h, 372px);
-  padding: 6px;
+  padding: 6px 6px;
   background: #1a1a2e;
   box-sizing: border-box;
   position: relative;
@@ -357,7 +348,7 @@ html.sky-hit-test-repair .glass-inner * {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 0px 8px;
+  padding: 0 0 0 8px;
   position: relative;
   left: auto;
   top: auto;
@@ -372,16 +363,15 @@ html.sky-hit-test-repair .glass-inner * {
 }
 
 .reload-icon {
-  display: none;
   position: absolute;
   z-index: 99999;
-  top: 2px;
-  left: 1px;
+  top: 0px;
+  right: 0px;
   color: #fff;
-  /* display: inline-block; */
-  width: 20px;
-  height: 20px;
-  line-height: 20px;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  line-height: 18px;
   text-align: center;
   /* ★ 用 transform 统一控制旋转中心 */
   transform-origin: center center;

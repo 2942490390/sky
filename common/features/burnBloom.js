@@ -151,6 +151,10 @@ function searchOneZhahua() {
 			return false
 		}
 		h5gg.searchNearby('12884901888', 'I64', '0x8')
+		if (h5gg.getResultsCount() === 0) {
+			h5gg.clearResults()
+			return false
+		}
 		h5gg.searchNumber('12884901888', 'I64', '0x130000000', '0x170000000')
 		const cnt = h5gg.getResultsCount()
 		if (cnt === 0) {
@@ -300,6 +304,7 @@ export async function xihuoOnce() {
 
 	try {
 		h5gg.clearResults()
+		h5gg.setFloatTolerance('0.001')
 		h5gg.searchNumber('3.5', 'F32', '0x110000000', '0x200000000')
 		if (h5gg.getResultsCount() === 0) return false
 		h5gg.searchNearby('-1', 'F32', '0x60')
@@ -307,6 +312,7 @@ export async function xihuoOnce() {
 		h5gg.searchNumber('3.5', 'F32', '0x110000000', '0x200000000')
 
 		const count = h5gg.getResultsCount()
+		h5gg.setFloatTolerance('0')
 		if (!count) {
 			h5gg.clearResults()
 			return false

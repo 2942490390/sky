@@ -1312,7 +1312,7 @@ onUnmounted(() => {
 }
 
 .panel {
-	background: #fff;
+	/* background: #fff; */
 	border-radius: 8px;
 	padding: 2px;
 	width: 100%;
@@ -1354,7 +1354,7 @@ label {
 input {
 	flex: 1;
 	border: 1px solid #ddd;
-	border-radius: 4px;
+	border-radius: 12px;
 	min-width: 140px;
 	font-size: 12px;
 	outline: none;
@@ -1371,7 +1371,7 @@ select.native-select {
 	flex: 1;
 	min-width: 140px;
 	border: 1px solid #ddd;
-	border-radius: 4px;
+	border-radius: 12px;
 	font-size: 12px;
 	color: #333;
 	height: 26px;
@@ -1387,6 +1387,7 @@ select.native-select {
 
 select.native-select:focus {
 	border-color: #007aff;
+	border-radius: 12px;
 }
 
 .btn-bar {
@@ -1502,10 +1503,11 @@ button[disabled] {
 #logTip {
 	color: #333;
 	padding-top: 2px;
-	background: #fdfdfd;
+	/* background: #fdfdfd; */
 	font-size: 12px;
 	display: flex;
 	justify-content: space-between;
+	border-bottom: 1px solid #333;
 }
 
 #logTip .count {
@@ -1518,7 +1520,7 @@ button[disabled] {
 	flex: 1;
 	min-height: 100px;
 	width: 100%;
-	background: #fdfdfd;
+	/* background: #fdfdfd; */
 	border-radius: 6px;
 	overflow: hidden;
 }
@@ -1904,7 +1906,7 @@ button[disabled] {
 }
 
 .tag-item {
-	background: #fff;
+	/* background: #fff; */
 	border-radius: 10px;
 	padding: 10px 12px;
 	margin-bottom: 8px;
@@ -1971,7 +1973,7 @@ button[disabled] {
 	border-radius: 6px;
 	padding: 0 8px;
 	font-size: 12px;
-	background: #fff;
+	/* background: #fff; */
 }
 
 .tag-meta {
@@ -1993,7 +1995,7 @@ button[disabled] {
 	align-items: center;
 	gap: 6px;
 	padding: 10px 12px;
-	background: #fff;
+	/* background: #fff; */
 	border-bottom: 1px solid #eee;
 	flex-wrap: wrap;
 	flex-shrink: 0;
@@ -2038,7 +2040,7 @@ button[disabled] {
 	border-radius: 6px;
 	padding: 0 8px;
 	font-size: 12px;
-	background: #fff;
+	/* background: #fff; */
 }
 
 .parse-item.is-match {
