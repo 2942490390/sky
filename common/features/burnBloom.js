@@ -11,10 +11,10 @@ import {
 
 // ================= 自燃 / 炸花 =================
 const SLICE_PER_LOOP = 4
-const LOOP_DELAY = 10
+const LOOP_DELAY = 0
 const BURN_MAX = 512
 const BURN_STEP = 464
-const BLOOM_MAX = 512
+const BLOOM_MAX = 1592
 const BLOOM_STEP = 8
 
 let burnTimer = null
@@ -31,7 +31,7 @@ let bloomState = {
 	coolDown: 0
 }
 
-export async function burnLoop(enabled) {
+export function burnLoop(enabled) {
 	if (burnTimer) {
 		clearTimeout(burnTimer)
 		burnTimer = null
@@ -185,10 +185,10 @@ function searchOneZhahua() {
 
 let bloomGen = 0
 
-export async function bloomLoop(enabled) {
+export function bloomLoop(enabled) {
 	const gen = ++bloomGen
 	if (bloomTimer) {
-		clearTimeout(bloomTimer);
+		clearTimeout(bloomTimer)
 		bloomTimer = null
 	}
 	if (!enabled) {
@@ -282,13 +282,48 @@ export function stopBloomLoop() {
 	}
 }
 
+function getRangListInfo() {
+	try {
+		const ranges = h5gg.getRangesList()
+		if (!ranges || ranges.length === 0) {
+			return {
+				minAddr: 0,
+				maxAddr: 0
+			}
+		}
+		let minAddr = Infinity
+		let maxAddr = -Infinity
+		for (let k = 0; k < ranges.length; k++) {
+			const s = Number(ranges[k].start)
+			const e = Number(ranges[k].end)
+			if (!Number.isFinite(s) || !Number.isFinite(e)) continue
+			if (s < minAddr) minAddr = s
+			if (e > maxAddr) maxAddr = e
+		}
+		if (!Number.isFinite(minAddr) || !Number.isFinite(maxAddr)) {
+			return {
+				minAddr: 0,
+				maxAddr: 0
+			}
+		}
+		return {
+			minAddr,
+			maxAddr
+		}
+	} catch (e) {
+		return {
+			minAddr: 0,
+			maxAddr: 0
+		}
+	}
+}
+
 // ================= 吸火 =================
 let xihuoRestoreTimer = null
 
 /**
  * 执行一次吸火：
- * 1. 搜索并 editAll 到 1000000000
- * 2. 1 秒后自动改回 3.5
+ * 1. 搜索并 editAll 到 100000000
  * 返回 true = 吸火成功；false = 没找到
  */
 export async function xihuoOnce() {
@@ -301,16 +336,31 @@ export async function xihuoOnce() {
 		clearTimeout(xihuoRestoreTimer)
 		xihuoRestoreTimer = null
 	}
+	const {
+		minAddr,
+		maxAddr
+	} = getRangListInfo()
+	uni.showToast({
+		icon: 'none',
+		title: '0x' + maxAddr.toString(16)
+	})
+	const min = minAddr > 0 ? '0x' + minAddr.toString(16) : '0x130000000'
+	const max = maxAddr > 0 ? '0x' + maxAddr.toString(16) : '0x200000000'
 
 	try {
 		h5gg.clearResults()
 		h5gg.setFloatTolerance('0.001')
-		h5gg.searchNumber('3.5', 'F32', '0x110000000', '0x200000000')
-		if (h5gg.getResultsCount() === 0) return false
+		h5gg.searchNumber('3.5', 'F32', min, max)
+		if (h5gg.getResultsCount() === 0) {
+			h5gg.setFloatTolerance('0')
+			return false
+		}
 		h5gg.searchNearby('-1', 'F32', '0x60')
-		if (h5gg.getResultsCount() === 0) return false
-		h5gg.searchNumber('3.5', 'F32', '0x110000000', '0x200000000')
-
+		if (h5gg.getResultsCount() === 0) {
+			h5gg.setFloatTolerance('0')
+			return false
+		}
+		h5gg.searchNumber('3.5', 'F32', min, max)
 		const count = h5gg.getResultsCount()
 		h5gg.setFloatTolerance('0')
 		if (!count) {
@@ -320,6 +370,7 @@ export async function xihuoOnce() {
 		h5gg.editAll('1000000000', 'F32')
 		return true
 	} catch (e) {
+		h5gg.setFloatTolerance('0')
 		h5gg.clearResults()
 		return false
 	}

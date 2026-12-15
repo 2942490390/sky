@@ -60,7 +60,7 @@ export async function startAutoRunMap(spots, onProgress) {
         uni.showToast({ icon: 'none', title: '开启自燃与炸花...' })
         burnLoop(true)
         bloomLoop(true)
-        await safeDelay(1000)
+        await safeDelay(2000)
 
         // 3. 开始循环跑图
         for (let i = 0; i < spots.length; i++) {
@@ -82,7 +82,7 @@ export async function startAutoRunMap(spots, onProgress) {
             }
 
             // 3.2 等待地图加载
-            await safeDelay(8000)
+            await safeDelay(3000)
             if (_stopRequested) throw new Error('cancelled')
 
             // 3.3 吸火
@@ -92,8 +92,10 @@ export async function startAutoRunMap(spots, onProgress) {
                 console.log(`[AutoRun] ${spot.name} 没有找到可吸的烛火`)
                 uni.showToast({ icon: 'none', title: `${spot.name} 没有找到可吸的烛火` })
             }
+			// 3.4等待吸火完成
+			await safeDelay(8000)
         }
-
+		
         if (onProgress) onProgress(spots.length, spots.length, { name: '跑图完成' })
         return { success: true, reason: 'done' }
 
