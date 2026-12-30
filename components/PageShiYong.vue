@@ -266,7 +266,7 @@ async function xihuo(e) {
 				swState.xihuo = false
 			}, 1000)
 		} else {
-			uni.showToast({ icon: 'none', title: '附近没有可吸取的烛火' })
+			// uni.showToast({ icon: 'none', title: '附近没有可吸取的烛火' })
 			swState.xihuo = false
 		}
 	} catch (err) {

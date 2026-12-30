@@ -1501,13 +1501,13 @@ button[disabled] {
 }
 
 #logTip {
-	color: #333;
+	color: #f00;
 	padding-top: 2px;
 	/* background: #fdfdfd; */
 	font-size: 12px;
 	display: flex;
 	justify-content: space-between;
-	border-bottom: 1px solid #333;
+	border-bottom: 1px solid #fff;
 }
 
 #logTip .count {
@@ -1586,7 +1586,7 @@ button[disabled] {
 
 .filter-label {
 	font-size: 12px;
-	color: #333;
+	color: #fff;
 	font-weight: 500;
 }
 

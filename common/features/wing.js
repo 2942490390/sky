@@ -1,13 +1,9 @@
 // common/features/wing.js
 // 光翼 / 无翼 / 人物发光 / 炸翼 / 大跳
 
-import {
-	getPtr,
-	writeSafe
-} from '../h5gg.js'
-import {
-	setAddr
-} from '../addressRegistry.js'
+import { getPtr, writeSafe } from '../h5gg.js'
+import { setAddr } from '../addressRegistry.js'
+import { getEnergyAddr } from './energy.js'
 
 // 与 HTML 保持一致的扫描参数
 const SCAN_LO = '0x100000000'
@@ -20,31 +16,24 @@ export async function setWingCount(value) {
 	if (!Number.isFinite(v)) return false
 	const addr = await getPtr('gysl')
 	if (!addr || addr <= 0) return false
-	setAddr('wingCount', addr, {
-		type: 'I32'
-	})
+	setAddr('wingCount', addr, { type: 'I32' })
 	return writeSafe(addr, v, 'I32')
 }
 
 // ================= 变成无翼 =================
 export async function setWY(value) {
-	const addr = await getPtr('energy')
+	const addr = await getEnergyAddr()
 	if (!addr || addr <= 0) return false
 	const wyAddr = addr + 0x98
-	setAddr('wyAddr', wyAddr, {
-		type: 'F32'
-	})
+	setAddr('wyAddr', wyAddr, { type: 'F32' })
 	return writeSafe(wyAddr, value ? -1.0 : 1.0, 'F32')
 }
 
 // ================= 一飞冲天 =================
-// 特征：I32 1050396998 (≈0.43f 的整数表示) 附近 0x100 内存在 F32=1，
-//       命中记录 addr-64 处 F32 == 0.43 → 该 addr 即目标
 let flyAddr = 0
 let flyBackup = null
 
 export async function setFly(value) {
-	// 缓存有效则直接写
 	if (flyAddr > 0) {
 		try {
 			const cur = Number(h5gg.getValue('0x' + flyAddr.toString(16), 'F32'))
@@ -89,16 +78,12 @@ export async function setFly(value) {
 			flyBackup = 0.43
 		}
 
-		setAddr('flyAddr', flyAddr, {
-			type: 'F32'
-		})
+		setAddr('flyAddr', flyAddr, { type: 'F32' })
 		return writeSafe(flyAddr, value ? 5.0 : flyBackup, 'F32')
 	} catch (e) {
 		return false
 	} finally {
-		try {
-			h5gg.clearResults()
-		} catch (e2) {}
+		try { h5gg.clearResults() } catch (e2) {}
 	}
 }
 
@@ -120,30 +105,90 @@ export async function setGoldF32(value) {
 export async function setPlayerGlow(value = 1.0) {
 	const v = parseFloat(value)
 	if (!Number.isFinite(v)) return false
-	const energyAddr = await getPtr('energy')
+	const energyAddr = await getEnergyAddr()
 	if (!energyAddr || energyAddr <= 0) return false
 	const glowAddr = energyAddr + 0x19AC
 	if (!glowAddr || glowAddr <= 0) return false
-	setAddr('glowAddr', glowAddr, {
-		type: 'F32'
-	})
+	setAddr('glowAddr', glowAddr, { type: 'F32' })
 	return writeSafe(glowAddr, v, 'F32')
 }
 
 // ================= 高危炸翼 =================
 let wingBurstAddr = null
 
+// 扫描参数（相对 energyAddr 的字节偏移）
+const WING_BURST_SCAN_START = 288
+const WING_BURST_SCAN_END = 328
+const WING_BURST_SCAN_STEP = 4
+const WING_BURST_ANCHOR_VALUE = -2   // 锚点 I32 值
+const WING_BURST_TARGET_OFFSET = 4   // 锚点 +4 = 炸翼目标地址
+
+/**
+ * 校验缓存地址是否仍有效：
+ * wingBurstAddr - 4 处必须仍为 -2（游戏更新后旧地址会失效）
+ */
+function validateWingBurstAddr() {
+	if (!wingBurstAddr || wingBurstAddr <= 0) return false
+	try {
+		const anchorAddr = wingBurstAddr - WING_BURST_TARGET_OFFSET
+		const v = Number(h5gg.getValue('0x' + anchorAddr.toString(16), 'I32'))
+		return v === WING_BURST_ANCHOR_VALUE
+	} catch (e) {
+		return false
+	}
+}
+
+/**
+ * 在 energyAddr + 288 ~ +328（步进 4）内扫描 I32 === -2
+ * 命中即停，返回 锚点 + 4 = 炸翼目标地址
+ * 找不到返回 0
+ */
+function scanWingBurstAddr(energyAddr) {
+	if (!energyAddr || energyAddr <= 0) return 0
+	for (let offset = WING_BURST_SCAN_START;
+		 offset <= WING_BURST_SCAN_END;
+		 offset += WING_BURST_SCAN_STEP) {
+		const addr = energyAddr + offset
+		try {
+			const v = Number(h5gg.getValue('0x' + addr.toString(16), 'I32'))
+			if (v === WING_BURST_ANCHOR_VALUE) {
+				return addr + WING_BURST_TARGET_OFFSET
+			}
+		} catch (e) { continue }
+	}
+	return 0
+}
+
 export async function setWingBurst(value) {
 	const v = Number(value)
 	if (!Number.isFinite(v)) return false
 
-	if (!wingBurstAddr) {
-		wingBurstAddr = await getPtr('zy')
-		if (wingBurstAddr) setAddr('wingBurst', wingBurstAddr, {
-			type: 'I32'
-		})
+	// 1) 缓存有效 → 直接写
+	if (wingBurstAddr && validateWingBurstAddr()) {
+		return writeSafe(wingBurstAddr, v, 'I32')
 	}
-	if (!wingBurstAddr) return false
+
+	// 2) 缓存失效或不存在 → 重新定位
+	wingBurstAddr = null
+	const energyAddr = await getEnergyAddr()
+	if (!energyAddr || energyAddr <= 0) {
+		console.warn('[炸翼] 能量地址无效')
+		return false
+	}
+
+	const found = scanWingBurstAddr(energyAddr)
+	if (!found) {
+		console.warn('[炸翼] 未在 +' + WING_BURST_SCAN_START +
+			' ~ +' + WING_BURST_SCAN_END +
+			' 内找到锚点 ' + WING_BURST_ANCHOR_VALUE)
+		return false
+	}
+
+	wingBurstAddr = found
+	setAddr('wingBurst', wingBurstAddr, { type: 'I32' })
+	console.log('[炸翼] 定位成功: 0x' + wingBurstAddr.toString(16) +
+		' (锚点=0x' + (wingBurstAddr - WING_BURST_TARGET_OFFSET).toString(16) + ')')
+
 	return writeSafe(wingBurstAddr, v, 'I32')
 }
 
@@ -152,10 +197,8 @@ export function clearWingBurstAddr() {
 }
 
 // ================= 大跳 =================
-// 特征：I32 1064514355 (1.0f 整数表示) 附近 0x100 内存在 F32=1.275，
-//       命中记录 addr-20 处 F32 == 1.0 → 该 addr-20 即目标（跳跃值地址）
 let bigJumpAddr = null
-let bigJumpAnchorAddr = 0 // 锚点 = bigJumpAddr + 20，F32 应 ≈ 1.275
+let bigJumpAnchorAddr = 0
 let bigJumpTimer = null
 let currentBigJump = 0
 let bigJumpBackup = null
@@ -164,11 +207,6 @@ const BIG_JUMP_ANCHOR_OFFSET = 20
 const BIG_JUMP_ANCHOR_F32 = 1.275
 const BIG_JUMP_FLOAT_EPS = 0.001
 
-/**
- * 校验缓存地址：
- * 1. bigJumpAddr + 20 处 F32 ≈ 1.275（锚点）
- * 2. bigJumpAddr 处可读且有限
- */
 function validateBigJumpAddr() {
 	if (!bigJumpAddr) return false
 	try {
@@ -187,12 +225,10 @@ export async function setBigJump(value) {
 	const v = Number(value)
 	if (!Number.isFinite(v)) return false
 
-	// 1) 缓存有效 → 直接写
 	if (bigJumpAddr && validateBigJumpAddr()) {
 		return writeSafe(bigJumpAddr, v, 'F32')
 	}
 
-	// 2) 重新搜索
 	bigJumpAddr = null
 	bigJumpAnchorAddr = 0
 
@@ -235,9 +271,7 @@ export async function setBigJump(value) {
 			bigJumpBackup = 1.0
 		}
 
-		setAddr('bigjump', bigJumpAddr, {
-			type: 'F32'
-		})
+		setAddr('bigjump', bigJumpAddr, { type: 'F32' })
 		console.log('[大跳] 首次定位成功: bigJumpAddr=0x' + bigJumpAddr.toString(16) +
 			', 锚点=0x' + bigJumpAnchorAddr.toString(16) + '，后续直接写入不再搜索')
 
@@ -245,9 +279,7 @@ export async function setBigJump(value) {
 	} catch (e) {
 		return false
 	} finally {
-		try {
-			h5gg.clearResults()
-		} catch (e2) {}
+		try { h5gg.clearResults() } catch (e2) {}
 	}
 }
 
@@ -268,9 +300,7 @@ export async function bigJumpLoop(enabled, value) {
 
 	if (!bigJumpAddr) {
 		bigJumpAddr = await getPtr('bigjump')
-		if (bigJumpAddr) setAddr('bigjump', bigJumpAddr, {
-			type: 'F32'
-		})
+		if (bigJumpAddr) setAddr('bigjump', bigJumpAddr, { type: 'F32' })
 	}
 	if (!bigJumpAddr) return
 
@@ -292,7 +322,6 @@ export function clearBigJumpAddr() {
 	bigJumpBackup = null
 }
 
-// 调试用
 export function getBigJumpCacheStatus() {
 	return {
 		hasCache: !!bigJumpAddr,

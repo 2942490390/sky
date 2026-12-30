@@ -18,8 +18,8 @@ export const WARP_CONST = Object.freeze({
 })
 
 export const ENERGY_SHIELD_CONST = Object.freeze({
-    // 能量盾：多人步长 (0x2C850)
-    NLD_PLAYER_STEP: 0x2C850, 
+    // 能量盾：多人步长 (0x2C880)
+    NLD_PLAYER_STEP: 0x2C880, 
     // 能量盾：能量盾偏移
     NLD_OFFSET_MAIN: 0xE8,
     // 能量盾：他人视角炸盾偏移

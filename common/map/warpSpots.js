@@ -86,7 +86,8 @@ export const subMapData = {
 			{ name: "欧诺拉-蝴蝶", warpId: "Event_Arr_EyesOfAChild", anyDoorCode: "Event_Arr_EyesOfAChild" },
 			{ name: "欧诺拉-被淹没的世界", warpId: "Event_Arr_ExhaleInhale", anyDoorCode: "Event_Arr_ExhaleInhale" },
 			{ name: "嘉年华影院", warpId: "Event_Cinema", anyDoorCode: "Event_Cinema" },
-			{ name: "躲猫猫水晶城", warpId: "Event_HidenSeek_SnowVillage", anyDoorCode: "Event_HidenSeek_SnowVillage" },
+			{ name: "宴会村", warpId: "SunsetVillage_Feast", anyDoorCode: "SunsetVillage_Feast" },
+			{ name: "躲猫猫水晶城", warpId: "Event_HidenSeek_SnowVillage", anyDoorCode: null },
 		]
 	},
 	mutu: {

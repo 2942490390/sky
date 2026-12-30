@@ -9,6 +9,154 @@ import {
 	setAddr
 } from '../addressRegistry.js'
 
+// ================= 通用：遍历全部内存 region 搜索 =================
+const CHUNK_MAX_BYTES = 64 * 1024 * 1024
+
+/**
+ * 在「全部内存 region」中搜索 value
+ * 每个 region（超大时切 chunk）单独 searchNumber，手动合并结果
+ *
+ * @returns {{results, searched, totalRegions, chunks, minStart, maxEnd, totalSize,
+ *            minStartHex, maxEndHex, totalSizeHex}}
+ */
+function searchInAllRanges(value, type, opts = {}) {
+	const {
+		namePattern = null,
+		protPattern = null,
+		maxResults = 20000,
+		minStart = 0,
+		maxEnd = Infinity,
+		floatTolerance = null,
+		chunkBytes = CHUNK_MAX_BYTES
+	} = opts
+
+	const empty = {
+		results: [], searched: 0, totalRegions: 0, chunks: 0,
+		minStart: 0, maxEnd: 0, totalSize: 0,
+		minStartHex: '0x0', maxEndHex: '0x0', totalSizeHex: '0x0'
+	}
+	if (typeof h5gg === 'undefined' || typeof h5gg.searchNumber !== 'function') {
+		return empty
+	}
+
+	let ranges = []
+	try { ranges = h5gg.getRangesList() || [] } catch (e) { return empty }
+	if (!ranges.length) return empty
+
+	const readField = (r, keys) => {
+		for (let i = 0; i < keys.length; i++) {
+			const k = keys[i]
+			if (r[k] !== undefined && r[k] !== null) return r[k]
+		}
+		return undefined
+	}
+
+	const norm = []
+	let realMinStart = Infinity
+	let realMaxEnd = -Infinity
+	let realTotalSize = 0
+
+	for (let i = 0; i < ranges.length; i++) {
+		const r = ranges[i]
+		if (!r) continue
+		const s = Number(readField(r, ['start', 'startAddr', 'addr', 'address', 'base']))
+		let e = Number(readField(r, ['end', 'endAddr']))
+		if (!Number.isFinite(e)) {
+			const size = Number(readField(r, ['size', 'length']))
+			if (Number.isFinite(s) && Number.isFinite(size) && size > 0) e = s + size
+		}
+		if (!Number.isFinite(s) || !Number.isFinite(e) || s <= 0 || e <= s) continue
+		if (s < minStart || e > maxEnd) continue
+
+		if (s < realMinStart) realMinStart = s
+		if (e > realMaxEnd) realMaxEnd = e
+		realTotalSize += (e - s)
+
+		norm.push({
+			start: s,
+			end: e,
+			name: String(readField(r, ['name', 'moduleName']) || ''),
+			protection: String(readField(r, ['protection', 'prot', 'perm']) || '')
+		})
+	}
+	norm.sort((a, b) => a.start - b.start)
+
+	const meta = {
+		minStart: Number.isFinite(realMinStart) ? realMinStart : 0,
+		maxEnd: Number.isFinite(realMaxEnd) ? realMaxEnd : 0,
+		totalSize: realTotalSize,
+		minStartHex: Number.isFinite(realMinStart) ? '0x' + realMinStart.toString(16) : '0x0',
+		maxEndHex: Number.isFinite(realMaxEnd) ? '0x' + realMaxEnd.toString(16) : '0x0',
+		totalSizeHex: realTotalSize > 0 ? '0x' + realTotalSize.toString(16) : '0x0'
+	}
+
+	if (floatTolerance !== null) {
+		try { h5gg.setFloatTolerance(String(floatTolerance)) } catch (e) {}
+	}
+
+	const allResults = []
+	let searched = 0
+	let chunks = 0
+
+	try {
+		for (let i = 0; i < norm.length; i++) {
+			const r = norm[i]
+			if (namePattern && !namePattern.test(r.name)) continue
+			if (protPattern && r.protection && !protPattern.test(r.protection)) continue
+
+			const size = r.end - r.start
+			const parts = Math.max(1, Math.ceil(size / chunkBytes))
+
+			for (let p = 0; p < parts; p++) {
+				const cs = r.start + p * chunkBytes
+				let ce = cs + chunkBytes
+				if (ce > r.end) ce = r.end
+
+				try {
+					h5gg.clearResults()
+					h5gg.searchNumber(
+						String(value), type,
+						'0x' + cs.toString(16),
+						'0x' + (ce + 4).toString(16)
+					)
+					searched++
+					chunks++
+
+					const cnt = h5gg.getResultsCount()
+					if (cnt > 0) {
+						const BATCH = 5000
+						for (let off = 0; off < cnt; off += BATCH) {
+							const res = h5gg.getResults(Math.min(BATCH, cnt - off), off) || []
+							for (let k = 0; k < res.length; k++) {
+								const item = res[k]
+								if (item && item.address) allResults.push(item)
+								if (allResults.length >= maxResults) {
+									return Object.assign(
+										{ results: allResults, searched, totalRegions: norm.length, chunks },
+										meta
+									)
+								}
+							}
+						}
+					}
+				} catch (e) {
+					continue
+				}
+			}
+		}
+	} finally {
+		if (floatTolerance !== null) {
+			try { h5gg.setFloatTolerance('0') } catch (e) {}
+		}
+		try { h5gg.clearResults() } catch (e) {}
+	}
+
+	return Object.assign(
+		{ results: allResults, searched, totalRegions: norm.length, chunks },
+		meta
+	)
+}
+
 // ================= 自燃 / 炸花 =================
 const SLICE_PER_LOOP = 4
 const LOOP_DELAY = 0
@@ -22,14 +170,8 @@ let bloomTimer = null
 let burnAddr = null
 let bloomAddr = null
 
-let burnState = {
-	index: 0,
-	coolDown: 0
-}
-let bloomState = {
-	index: 0,
-	coolDown: 0
-}
+let burnState = { index: 0, coolDown: 0 }
+let bloomState = { index: 0, coolDown: 0 }
 
 export function burnLoop(enabled) {
 	if (burnTimer) {
@@ -37,26 +179,18 @@ export function burnLoop(enabled) {
 		burnTimer = null
 	}
 	if (!enabled) {
-		burnState = {
-			index: 0,
-			coolDown: 0
-		}
+		burnState = { index: 0, coolDown: 0 }
 		return
 	}
 
 	if (!burnAddr) {
 		const ok = searchBurnAddr()
 		if (!ok) {
-			uni.showToast({
-				icon: 'none',
-				title: '自燃未找到地址'
-			})
+			uni.showToast({ icon: 'none', title: '自燃未找到地址' })
 			return
 		}
 		burnState.index = 0
-		setAddr('burnAddr', burnAddr, {
-			type: 'BASE'
-		})
+		setAddr('burnAddr', burnAddr, { type: 'BASE' })
 	} else {
 		try {
 			const test = h5gg.getValue('0x' + burnAddr.toString(16), 'F32')
@@ -64,31 +198,21 @@ export function burnLoop(enabled) {
 				burnAddr = null
 				const ok = searchBurnAddr()
 				if (!ok) {
-					uni.showToast({
-						icon: 'none',
-						title: '自燃地址失效，未找到新地址'
-					})
+					uni.showToast({ icon: 'none', title: '自燃地址失效，未找到新地址' })
 					return
 				}
 				burnState.index = 0
-				setAddr('burnAddr', burnAddr, {
-					type: 'BASE'
-				})
+				setAddr('burnAddr', burnAddr, { type: 'BASE' })
 			}
 		} catch (e) {
 			burnAddr = null
 			const ok = searchBurnAddr()
 			if (!ok) {
-				uni.showToast({
-					icon: 'none',
-					title: '自燃地址失效，未找到新地址'
-				})
+				uni.showToast({ icon: 'none', title: '自燃地址失效，未找到新地址' })
 				return
 			}
 			burnState.index = 0
-			setAddr('burnAddr', burnAddr, {
-				type: 'BASE'
-			})
+			setAddr('burnAddr', burnAddr, { type: 'BASE' })
 		}
 	}
 
@@ -133,9 +257,7 @@ function searchBurnAddr() {
 		h5gg.clearResults()
 		return false
 	} catch (e) {
-		try {
-			h5gg.clearResults()
-		} catch (_) {}
+		try { h5gg.clearResults() } catch (_) {}
 		return false
 	}
 }
@@ -192,10 +314,7 @@ export function bloomLoop(enabled) {
 		bloomTimer = null
 	}
 	if (!enabled) {
-		bloomState = {
-			index: 0,
-			coolDown: 0
-		}
+		bloomState = { index: 0, coolDown: 0 }
 		return
 	}
 
@@ -203,18 +322,12 @@ export function bloomLoop(enabled) {
 		const addr = searchOneZhahua()
 		if (gen !== bloomGen) return
 		if (!(addr > 0)) {
-			uni.showToast({
-				icon: 'none',
-				title: '炸花未找到地址'
-			})
+			uni.showToast({ icon: 'none', title: '炸花未找到地址' })
 			return
 		}
 		bloomAddr = addr
 		bloomState.index = 0
-		setAddr('bloomAddr', bloomAddr, {
-			type: 'BASE'
-		})
-		// uni.showToast({ icon: 'none', title: '0x' + addr.toString(16) })
+		setAddr('bloomAddr', bloomAddr, { type: 'BASE' })
 	} else {
 		let valid = false
 		try {
@@ -227,21 +340,13 @@ export function bloomLoop(enabled) {
 			const addr = searchOneZhahua()
 			if (gen !== bloomGen) return
 			if (!(addr > 0)) {
-				uni.showToast({
-					icon: 'none',
-					title: '炸花地址失效，未找到新地址'
-				})
+				uni.showToast({ icon: 'none', title: '炸花地址失效，未找到新地址' })
 				return
 			}
 			bloomAddr = addr
 			bloomState.index = 0
-			setAddr('bloomAddr', bloomAddr, {
-				type: 'BASE'
-			})
-			uni.showToast({
-				icon: 'none',
-				title: '0x' + addr.toString(16)
-			})
+			setAddr('bloomAddr', bloomAddr, { type: 'BASE' })
+			uni.showToast({ icon: 'none', title: '0x' + addr.toString(16) })
 		}
 	}
 
@@ -265,10 +370,7 @@ export function stopBurnLoop() {
 		clearTimeout(burnTimer)
 		burnTimer = null
 	}
-	burnState = {
-		index: 0,
-		coolDown: 0
-	}
+	burnState = { index: 0, coolDown: 0 }
 }
 
 export function stopBloomLoop() {
@@ -276,45 +378,48 @@ export function stopBloomLoop() {
 		clearTimeout(bloomTimer)
 		bloomTimer = null
 	}
-	bloomState = {
-		index: 0,
-		coolDown: 0
-	}
+	bloomState = { index: 0, coolDown: 0 }
 }
 
+// ================= 诊断工具：统计全部 region 的总量 =================
 function getRangListInfo() {
 	try {
 		const ranges = h5gg.getRangesList()
 		if (!ranges || ranges.length === 0) {
-			return {
-				minAddr: 0,
-				maxAddr: 0
-			}
+			return { minAddr: 0, maxAddr: 0, totalSize: 0, totalSizeHex: '0x0', regions: 0, names: [] }
 		}
 		let minAddr = Infinity
 		let maxAddr = -Infinity
+		let totalSize = 0
+		const names = []
+
 		for (let k = 0; k < ranges.length; k++) {
-			const s = Number(ranges[k].start)
-			const e = Number(ranges[k].end)
+			const r = ranges[k]
+			if (!r) continue
+			const s = Number(r.start)
+			const e = Number(r.end)
 			if (!Number.isFinite(s) || !Number.isFinite(e)) continue
+			if (s <= 0 || e <= s) continue
 			if (s < minAddr) minAddr = s
 			if (e > maxAddr) maxAddr = e
+			totalSize += (e - s)
+			if (r.name) names.push(String(r.name))
 		}
+
 		if (!Number.isFinite(minAddr) || !Number.isFinite(maxAddr)) {
-			return {
-				minAddr: 0,
-				maxAddr: 0
-			}
+			return { minAddr: 0, maxAddr: 0, totalSize: 0, totalSizeHex: '0x0', regions: 0, names: [] }
 		}
+
 		return {
 			minAddr,
-			maxAddr
+			maxAddr,
+			totalSize,
+			totalSizeHex: totalSize > 0 ? '0x' + totalSize.toString(16) : '0x0',
+			regions: ranges.length,
+			names
 		}
 	} catch (e) {
-		return {
-			minAddr: 0,
-			maxAddr: 0
-		}
+		return { minAddr: 0, maxAddr: 0, totalSize: 0, totalSizeHex: '0x0', regions: 0, names: [] }
 	}
 }
 
@@ -322,59 +427,84 @@ function getRangListInfo() {
 let xihuoRestoreTimer = null
 
 /**
- * 执行一次吸火：
- * 1. 搜索并 editAll 到 100000000
- * 返回 true = 吸火成功；false = 没找到
+ * 执行一次吸火（全部内存区间版本）
  */
 export async function xihuoOnce() {
 	if (typeof h5gg === 'undefined' || typeof h5gg.searchNumber !== 'function') {
 		return false
 	}
 
-	// 如果上一次的还原定时器还在，先清掉（避免叠加重置）
-	if (xihuoRestoreTimer) {
-		clearTimeout(xihuoRestoreTimer)
-		xihuoRestoreTimer = null
-	}
-	const {
-		minAddr,
-		maxAddr
-	} = getRangListInfo()
+	// ===== 探针：全部 region 加总 + 十六进制 =====
+	const info = getRangListInfo()
+	const totalMB = (info.totalSize / 1024 / 1024).toFixed(0)
+	const maxEndHex = info.maxAddr > 0 ? '0x' + info.maxAddr.toString(16) : '0x0'
+
 	uni.showToast({
 		icon: 'none',
-		title: '0x' + maxAddr.toString(16)
+		title: `${info.regions}块 共${totalMB}MB (${info.totalSizeHex})`,
+		duration: 4000
 	})
-	const min = minAddr > 0 ? '0x' + minAddr.toString(16) : '0x130000000'
-	const max = maxAddr > 0 ? '0x' + maxAddr.toString(16) : '0x200000000'
+	console.log('[吸火] 探针:', {
+		regions: info.regions,
+		totalSize: info.totalSize,
+		totalSizeHex: info.totalSizeHex,
+		totalMB: totalMB + ' MB',
+		minStart: '0x' + info.minAddr.toString(16),
+		maxEnd: maxEndHex
+	})
 
-	try {
-		h5gg.clearResults()
-		h5gg.setFloatTolerance('0.001')
-		h5gg.searchNumber('3.5', 'F32', min, max)
-		if (h5gg.getResultsCount() === 0) {
-			h5gg.setFloatTolerance('0')
-			return false
+	// ===== 1) 全部内存搜 3.5 =====
+	const r1 = searchInAllRanges('3.5', 'F32', {
+		floatTolerance: 0.001,
+		maxResults: 20000
+	})
+
+	const searchedMB = (r1.totalSize / 1024 / 1024).toFixed(0)
+	console.log('[吸火] 全部内存搜 3.5:', {
+		hits: r1.results.length,
+		searched: r1.searched,
+		chunks: r1.chunks,
+		totalRegions: r1.totalRegions,
+		totalSize: r1.totalSize,
+		totalSizeHex: r1.totalSizeHex,
+		totalMB: searchedMB + ' MB'
+	})
+
+	if (r1.results.length === 0) return false
+
+	// ===== 2) 手动 nearby：±0x60 内是否有 -1 =====
+	const filtered = []
+	for (let i = 0; i < r1.results.length; i++) {
+		const addr = Number(r1.results[i].address)
+		if (!addr || addr <= 0) continue
+
+		let hasNeg1 = false
+		for (let off = -0x60; off <= 0x60; off += 4) {
+			try {
+				const v = Number(h5gg.getValue('0x' + (addr + off).toString(16), 'F32'))
+				if (v === -1) {
+					hasNeg1 = true
+					break
+				}
+			} catch (e) {}
 		}
-		h5gg.searchNearby('-1', 'F32', '0x60')
-		if (h5gg.getResultsCount() === 0) {
-			h5gg.setFloatTolerance('0')
-			return false
-		}
-		h5gg.searchNumber('3.5', 'F32', min, max)
-		const count = h5gg.getResultsCount()
-		h5gg.setFloatTolerance('0')
-		if (!count) {
-			h5gg.clearResults()
-			return false
-		}
-		h5gg.editAll('1000000000', 'F32')
-		return true
-	} catch (e) {
-		h5gg.setFloatTolerance('0')
-		h5gg.clearResults()
-		return false
+		if (hasNeg1) filtered.push(addr)
 	}
-	return true
+
+	console.log('[吸火] 附近有 -1 的候选数:', filtered.length)
+	if (filtered.length === 0) return false
+
+	// ===== 3) 写入 =====
+	let written = 0
+	for (let i = 0; i < filtered.length; i++) {
+		try {
+			h5gg.setValue('0x' + filtered[i].toString(16), 1000000000, 'F32')
+			written++
+		} catch (e) {}
+	}
+
+	console.log('[吸火] 已写入:', written)
+	return written > 0
 }
 
 export function clearXihuoTimer() {
@@ -404,9 +534,7 @@ async function findCandleBaseAddrs() {
 		return null
 	}
 
-	try {
-		h5gg.clearResults()
-	} catch (e) {}
+	try { h5gg.clearResults() } catch (e) {}
 	try {
 		h5gg.searchNumber('1808480955', 'I32', '0x130000000', '0x180000000')
 	} catch (e) {
@@ -452,9 +580,7 @@ async function findCandleBaseAddrs() {
 		if (nextVal === 25088 || nextVal === 27136 ||
 			nextVal === 25608 || nextVal === 28673) {
 			candleBaseAddrCache = nextAddrHex
-			setAddr('candleAddr', nextAddrHex, {
-				type: 'BASE'
-			})
+			setAddr('candleAddr', nextAddrHex, { type: 'BASE' })
 			return nextAddrHex
 		}
 	}

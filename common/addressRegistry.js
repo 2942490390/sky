@@ -85,7 +85,7 @@ export const ADDR_META = {
 
     // --- 其他 ---
     mapId: { label: '当前地图ID', group: 'other', type: 'I32', desc: '人物地址附近偏移2的15次方之内扫描地图ID' },
-    mapName: { label: '当前地图名', group: 'other', type: 'STRING', desc: '地图ID转地图名' },
+    mapName: { label: '当前地图中文名', group: 'other', type: 'STRING', desc: '地图ID转地图名' },
     levelLoc: { label: '当前地图英文名', group: 'other', type: 'STR', desc: '任意门特征码 - 128' },
 
 }
