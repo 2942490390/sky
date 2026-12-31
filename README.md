@@ -34,13 +34,16 @@ Sky 是一个基于 **uni-app + Vue 3 + Vite** 开发的多页面应用，包含
 ├── App.vue                       # 应用生命周期、交互看门狗、手势/单击处理、滚动锁定
 ├── App.css                       # 全局应用样式
 ├── main.js                       # uni-app / Vue 入口及开发环境 vConsole 初始化
+├── index.html                    # H5 模板入口
 ├── pages.json                    # 页面路由与平台导航配置
 ├── manifest.json                 # uni-app 应用、平台和打包配置
 ├── vite.config.js                # uni-app/Vite 插件、路径别名与资源输出配置
 ├── uni.scss                      # uni-app 全局样式变量入口
+├── uni.promisify.adaptor.js      # uni-app Promise 化适配（Vue 2 入口兼容）
 ├── jsconfig.json                 # JavaScript / IDE 路径配置
 ├── eslint.config.mjs             # ESLint 扁平配置（LF 换行、无分号）
 ├── .editorconfig                 # 编辑器换行 / 缩进统一配置
+├── .gitattributes                # Git 换行与文本属性配置
 ├── config/                       # ★ 参数中心：每个模块一个参数文件，改参数不动逻辑
 │   ├── app.config.js             # 应用生命周期、toast / prompt 默认值、文件读取分片
 │   ├── h5gg.config.js            # 主模块名、指针读写类型、环境兜底
@@ -48,12 +51,12 @@ Sky 是一个基于 **uni-app + Vue 3 + Vite** 开发的多页面应用，包含
 │   ├── offsetsStore.config.js    # 偏移缓存 key 与 hash 常量
 │   ├── functionLabels.config.js  # 功能 key 与界面显示名映射
 │   ├── addressRegistry.config.js # 地址分组、地址元信息、能量盾/魔法动态条目
-│   ├── features.config.js        # 历史全局常量（兼容保留）
+│   ├── features.config.js        # 历史全局常量备份（当前无模块引用，仅作参考保留）
 │   ├── coord.config.js           # 坐标特征码、缓存偏移、轮询默认值
 │   ├── autoRunPoints.config.js   # 自动跑图点位表
 │   ├── energy.config.js          # 能量 / 氧气 / 烟花 / 全局加速参数
 │   ├── wing.config.js            # 光翼 / 无翼 / 发光 / 炸翼 / 大跳参数
-│   ├── burnBloom.config.js       # 自燃 / 炸花 / 吸火 / 隐藏蜡烛参数
+│   ├── burnBloom.config.js       # 自燃（含备用搜索链路）/ 炸花 / 吸火（固定区间）/ 隐藏蜡烛参数
 │   ├── warp.config.js            # 路牌、地图核心、任意门参数与特征码表
 │   ├── map.config.js             # 地图名映射、别名、手写传送表、查找特征
 │   ├── warpSpots.config.js       # 传送点数据表
@@ -146,8 +149,14 @@ Sky 是一个基于 **uni-app + Vue 3 + Vite** 开发的多页面应用，包含
 ├── static/
 │   ├── 1.png ~ 5.png             # 首页轮播资源
 │   ├── logo.png                  # 应用图标资源
-│   └── version.worker.js         # 页面版本检查 Worker
-└── package.json
+│   ├── vconsole.min.js           # vConsole 本地资源
+│   ├── version.worker.js         # 页面版本检查 Worker
+│   ├── 桶.html                   # 独立特征码/内存地址查看工具页（指针搜索页“特征”入口）
+│   └── 邻近扫描.html             # 独立邻近规律扫描工具页
+├── unpackage/dist/build/web/     # HBuilderX 打包后的 H5 构建产物（含 assets / css / js / images / static）
+├── README.md                     # 项目说明（本文件）
+├── package.json                  # 仅声明 lint 脚本与 vconsole / ESLint 依赖
+└── package-lock.json
 ```
 
 ## 架构设计
@@ -194,7 +203,7 @@ common/memory/* ──► common/core/h5gg.js ──► common/core/offsetsStore
         └──► config/*.config.js
 
 common/in-place/* ──► common/memory/{warp,burnBloom}.js + common/core/h5gg.js
-common/runtime/*  ──► config/runtime.config.js / windowLayout.config.js（相互独立）
+common/runtime/*  ──► config/runtime.config.js / windowLayout.config.js（各文件相互独立，仅 useReload 依赖 core/h5gg）
 common/pointer/*  ──► config/pointerImporter.config.js（无副作用，可单测）
 ```
 
@@ -257,13 +266,13 @@ npm run lint:fix    # 自动修复（如多余分号、换行风格）
 
 ## 环境要求与运行
 
-推荐使用支持 uni-app Vue 3 工程的 HBuilderX 或等效 uni-app 工具链。
+推荐使用 **HBuilderX** 打开并运行本工程（uni-app Vue 3 项目，编译器版本 3）。
 
-当前仓库的 `package.json` 声明了运行依赖 `vconsole` 与 ESLint 校验工具链，但**没有定义 uni-app 构建脚本**，且未内置 Vue 3 / Vite / `@dcloudio/vite-plugin-uni` 等完整构建依赖：
-
-- 不存在可直接确认的 `npm run dev` 或 `npm run build` 命令；
-- 普通浏览器无法验证依赖 H5GG 或特定模块基址的功能；
-- 开发或构建前，需要在对应 uni-app 工具链中补齐 Vue 3、Vite 和 `@dcloudio/vite-plugin-uni` 等工程依赖。
+- 本仓库是一个 **HBuilderX 工程**：`package.json` 只包含 `lint` / `lint:fix` 脚本以及 `vconsole`、ESLint 相关依赖，**不包含** `dev` / `build` 脚本，也未在本地声明 Vue 3、Vite、`@dcloudio/vite-plugin-uni` 等构建依赖（由 HBuilderX 内置的 uni-app Vue 3 编译器提供）。
+- 源码编写、运行与打包均通过 HBuilderX 完成：
+  - 运行：HBuilderX → 运行 → 运行到浏览器 / 运行到手机或模拟器（H5 端）。
+  - 打包：HBuilderX → 发行 → 网站-H5 手机版，构建产物输出到 `unpackage/dist/build/web/`。
+- 普通浏览器无法验证依赖 H5GG、游戏进程或特定模块基址的内存功能，只能验证页面渲染与兜底逻辑。
 
 ## 开发注意事项
 
@@ -273,6 +282,8 @@ npm run lint:fix    # 自动修复（如多余分号、换行风格）
 - 页面切换时使用 `activate()` / `deactivate()` 管理定时器，避免离开页面后继续轮询。
 - 提交前应确认没有把真实地址、私密运行环境信息或调试凭据写入仓库。
 
-## 当前构建状态
+## 构建与打包
 
-仓库包含 uni-app 页面、Vite 配置和平台清单，但工程依赖和 npm scripts 不完整。若目标是恢复可执行构建，应补齐依赖与 scripts；若目标是作为 HBuilderX 工程维护，应在 HBuilderX 中按 uni-app Vue 3 模板重新关联运行与打包配置。
+- 仓库已包含一份通过 HBuilderX 生成的最新 H5 构建产物：`unpackage/dist/build/web/`（入口 `index.html`，脚本、样式与资源分别位于 `assets/`、`js/`、`css/`、`images/`、`static/`）。
+- 每次修改源码或 `config/` 后，需要在 HBuilderX 中重新发行 H5，再提交更新后的 `unpackage/dist/build/web/` 目录，保证仓库中的产物与源码一致。
+- `npm run lint` 校验的源码范围已忽略 `unpackage/**`、`static/**`、`node_modules/**`。
