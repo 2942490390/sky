@@ -56,7 +56,7 @@ Sky 是一个基于 **uni-app + Vue 3 + Vite** 开发的多页面应用，包含
 │   ├── autoRunPoints.config.js   # 自动跑图点位表
 │   ├── energy.config.js          # 能量 / 氧气 / 烟花 / 全局加速参数
 │   ├── wing.config.js            # 光翼 / 无翼 / 发光 / 炸翼 / 大跳参数
-│   ├── burnBloom.config.js       # 自燃（含备用搜索链路）/ 炸花 / 吸火（固定区间）/ 隐藏蜡烛参数
+│   ├── burnBloom.config.js       # 自燃（含备用搜索链路、回退起点）/ 炸花（回退起点）/ 吸火（固定区间）/ 隐藏蜡烛参数
 │   ├── warp.config.js            # 路牌、地图核心、任意门参数与特征码表
 │   ├── map.config.js             # 地图名映射、别名、手写传送表、查找特征
 │   ├── warpSpots.config.js       # 传送点数据表

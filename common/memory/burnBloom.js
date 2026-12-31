@@ -31,6 +31,41 @@ let burnState = { index: 0, coolDown: 0 }
 let bloomState = { index: 0, coolDown: 0 }
 
 /**
+ * 计算实际写入区间起点：定位地址减去 step * backSteps（向低地址回退）。
+ * 例如自燃定位到 0x15ba668d8、step=464、backSteps=200 时，
+ * 起点为 0x15ba668d8 - 464 * 200，再向后递增写 max 个地址，
+ * 即可覆盖位于定位地址下方的目标地址。
+ * @param {number} baseAddr 搜索定位到的基准地址。
+ * @param {{step: number, backSteps: number}} cfg 功能参数配置。
+ * @returns {number} 写入区间起始地址；基准地址无效时返回 0。
+ */
+function resolveWriteStart(baseAddr, cfg) {
+  if (!(baseAddr > 0)) return 0
+  const backOffset = cfg.step * cfg.backSteps
+  return baseAddr > backOffset ? baseAddr - backOffset : baseAddr
+}
+
+/**
+ * 写入当前分片：以回退后的起点为基准，按 step 递增写 max 个地址，每次只写 slicePerLoop 个。
+ * @param {number} baseAddr 搜索定位到的基准地址。
+ * @param {{max: number, step: number, backSteps: number, writeValue: number}} cfg 功能参数配置。
+ * @param {{index: number, coolDown: number}} state 分片进度。
+ * @returns {void}
+ */
+function writeSlice(baseAddr, cfg, state) {
+  const rangeStart = resolveWriteStart(baseAddr, cfg)
+  if (rangeStart <= 0) return
+  const start = state.index
+  const end = Math.min(start + BURN_BLOOM_LOOP_CONFIG.slicePerLoop, cfg.max)
+  for (let j = start; j < end; j++) {
+    try {
+      h5gg.setValue(rangeStart + cfg.step * j, cfg.writeValue, BURN_BLOOM_LOOP_CONFIG.writeType)
+    } catch (e) {}
+  }
+  state.index = (end >= cfg.max) ? 0 : end
+}
+
+/**
  * 自燃循环：每轮分片写入固定数量的 F32=1。
  * @param {boolean} enabled 是否开启。
  * @returns {void}
@@ -79,14 +114,7 @@ export function burnLoop(enabled) {
   }
 
   if (burnAddr > 0) {
-    const start = burnState.index
-    const end = Math.min(start + BURN_BLOOM_LOOP_CONFIG.slicePerLoop, BURN_CONFIG.max)
-    for (let j = start; j < end; j++) {
-      try {
-        h5gg.setValue(burnAddr + BURN_CONFIG.step * j, BURN_CONFIG.writeValue, BURN_BLOOM_LOOP_CONFIG.writeType)
-      } catch (e) {}
-    }
-    burnState.index = (end >= BURN_CONFIG.max) ? 0 : end
+    writeSlice(burnAddr, BURN_CONFIG, burnState)
   }
 
   burnTimer = setTimeout(() => burnLoop(true), BURN_BLOOM_LOOP_CONFIG.loopDelayMs)
@@ -296,14 +324,7 @@ export function bloomLoop(enabled) {
   }
 
   if (bloomAddr > 0) {
-    const start = bloomState.index
-    const end = Math.min(start + BURN_BLOOM_LOOP_CONFIG.slicePerLoop, BLOOM_CONFIG.max)
-    for (let j = start; j < end; j++) {
-      try {
-        h5gg.setValue(bloomAddr + BLOOM_CONFIG.step * j, BLOOM_CONFIG.writeValue, BURN_BLOOM_LOOP_CONFIG.writeType)
-      } catch (e) {}
-    }
-    bloomState.index = (end >= BLOOM_CONFIG.max) ? 0 : end
+    writeSlice(bloomAddr, BLOOM_CONFIG, bloomState)
   }
 
   if (gen !== bloomGen) return

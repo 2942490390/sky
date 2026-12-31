@@ -18,6 +18,9 @@ export const BURN_BLOOM_LOOP_CONFIG = Object.freeze({
 export const BURN_CONFIG = Object.freeze({
   max: 512,
   step: 464,
+  // 写入区间起点回退步数：先从定位地址减去 step * backSteps 作为起点，
+  // 再向高地址递增写 max 个地址，避免只向上遍历而漏掉定位地址下方的目标。
+  backSteps: 200,
   featureI32: '1026180643',
   resultOffset: 8,
   checkOffset20: 20,
@@ -38,8 +41,10 @@ export const BURN_CONFIG = Object.freeze({
 
 /** 炸花（bloom）参数。 */
 export const BLOOM_CONFIG = Object.freeze({
-  max: 1592,
+  max: 512,
   step: 8,
+  // 写入区间起点回退步数（同自燃，从定位地址回退 backSteps 步后再递增写入 max 个地址）。
+  backSteps: 200,
   featureI32: '1133903872',
   nearbyI64: '12884901888',
   nearbyRange: '0x8',
