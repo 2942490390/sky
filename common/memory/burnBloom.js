@@ -93,7 +93,7 @@ export function burnLoop(enabled) {
 }
 
 /**
- * 搜索自燃地址。
+ * 搜索自燃地址（主方式失败时自动尝试备用方式）。
  * @private
  * @returns {boolean} 是否找到。
  */
@@ -102,6 +102,66 @@ function searchBurnAddr() {
     h5gg.clearResults()
     h5gg.searchNumber(
       BURN_CONFIG.featureI32,
+      'I32',
+      BURN_BLOOM_LOOP_CONFIG.searchFrom,
+      BURN_BLOOM_LOOP_CONFIG.searchTo
+    )
+    const cnt = h5gg.getResultsCount()
+    if (cnt > 0) {
+      const results = h5gg.getResults(cnt)
+      if (results && results.length > 0) {
+        for (let i = 0; i < results.length; i++) {
+          const addrNum = Number(results[i].address)
+          const v20 = Number(h5gg.getValue(addrNum + BURN_CONFIG.checkOffset20, BURN_CONFIG.checkType20))
+          const v72 = Number(h5gg.getValue(addrNum + BURN_CONFIG.checkOffset72, BURN_CONFIG.checkType72))
+          if (v20 === BURN_CONFIG.checkValue20 && v72 === BURN_CONFIG.checkValue72) {
+            burnAddr = addrNum + BURN_CONFIG.resultOffset
+            h5gg.clearResults()
+            return true
+          }
+        }
+      }
+    }
+    h5gg.clearResults()
+  } catch (e) {
+    try { h5gg.clearResults() } catch (_) {}
+  }
+  return searchBurnAddrFallback()
+}
+
+/**
+ * 备用搜索自燃地址：
+ * 先搜 I32 1003，再邻近搜 I32 -1027080192，再次全范围搜 -1027080192，
+ * 命中地址向上偏移 -64（地址 - 64）即为自燃地址。
+ * @private
+ * @returns {boolean} 是否找到。
+ */
+function searchBurnAddrFallback() {
+  try {
+    h5gg.clearResults()
+    h5gg.searchNumber(
+      BURN_CONFIG.fallbackFeatureI32,
+      'I32',
+      BURN_BLOOM_LOOP_CONFIG.searchFrom,
+      BURN_BLOOM_LOOP_CONFIG.searchTo
+    )
+    if (h5gg.getResultsCount() === 0) {
+      h5gg.clearResults()
+      return false
+    }
+
+    h5gg.searchNearby(
+      BURN_CONFIG.fallbackNearbyI32,
+      'I32',
+      BURN_CONFIG.fallbackNearbyRange
+    )
+    if (h5gg.getResultsCount() === 0) {
+      h5gg.clearResults()
+      return false
+    }
+
+    h5gg.searchNumber(
+      BURN_CONFIG.fallbackSecondI32,
       'I32',
       BURN_BLOOM_LOOP_CONFIG.searchFrom,
       BURN_BLOOM_LOOP_CONFIG.searchTo
@@ -116,16 +176,17 @@ function searchBurnAddr() {
       h5gg.clearResults()
       return false
     }
+
     for (let i = 0; i < results.length; i++) {
       const addrNum = Number(results[i].address)
-      const v20 = Number(h5gg.getValue(addrNum + BURN_CONFIG.checkOffset20, BURN_CONFIG.checkType20))
-      const v72 = Number(h5gg.getValue(addrNum + BURN_CONFIG.checkOffset72, BURN_CONFIG.checkType72))
-      if (v20 === BURN_CONFIG.checkValue20 && v72 === BURN_CONFIG.checkValue72) {
-        burnAddr = addrNum + BURN_CONFIG.resultOffset
-        h5gg.clearResults()
-        return true
-      }
+      if (!Number.isFinite(addrNum) || addrNum <= 0) continue
+      const candidate = addrNum + BURN_CONFIG.fallbackAddrOffset
+      if (candidate <= 0) continue
+      burnAddr = candidate
+      h5gg.clearResults()
+      return true
     }
+
     h5gg.clearResults()
     return false
   } catch (e) {
@@ -274,31 +335,6 @@ export function stopBloomLoop() {
 }
 
 /**
- * 获取所有内存 region 中的最小起始地址。
- * @private
- * @returns {number} 最小 start，失败返回 0。
- */
-function getMinStart() {
-  try {
-    const ranges = h5gg.getRangesList()
-    if (!ranges || ranges.length === 0) return 0
-    let minAddr = Infinity
-    for (let k = 0; k < ranges.length; k++) {
-      const r = ranges[k]
-      if (!r) continue
-      const s = Number(r.start)
-      const e = Number(r.end)
-      if (!Number.isFinite(s) || !Number.isFinite(e)) continue
-      if (s <= 0 || e <= s) continue
-      if (s < minAddr) minAddr = s
-    }
-    return Number.isFinite(minAddr) ? minAddr : 0
-  } catch (e) {
-    return 0
-  }
-}
-
-/**
  * 在指定地址区间内执行完整吸火流程。
  * @private
  * @param {string} minHex 区间起始地址（十六进制）。
@@ -338,7 +374,7 @@ function runXihuoSearch(minHex, maxHex) {
 }
 
 /**
- * 三段式吸火：动态区间 + 两个固定簇，任一命中即成功。
+ * 三段式吸火：第一段固定 0x100000000 ~ 0x200000000，再加两个固定簇，任一命中即成功。
  * @returns {Promise<boolean>} 是否成功。
  */
 export async function xihuoOnce() {
@@ -346,11 +382,8 @@ export async function xihuoOnce() {
     return false
   }
 
-  const minAddr = getMinStart()
-  const minHex = minAddr > 0 ? '0x' + minAddr.toString(16) : XIHUO_CONFIG.dynamicFallbackMin
-
   const allRanges = [
-    [minHex, XIHUO_CONFIG.dynamicMax]
+    [XIHUO_CONFIG.rangeFrom, XIHUO_CONFIG.rangeTo]
   ].concat(XIHUO_CONFIG.fixedRanges)
 
   for (let i = 0; i < allRanges.length; i++) {

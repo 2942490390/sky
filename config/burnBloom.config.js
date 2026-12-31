@@ -26,6 +26,12 @@ export const BURN_CONFIG = Object.freeze({
   checkOffset72: 72,
   checkValue72: -100,
   checkType72: 'F32',
+  // 备用搜索：I32 1003 -> 邻近 I32 -1027080192 -> 再次搜索 -1027080192 -> 候选地址 - 64
+  fallbackFeatureI32: '1003',
+  fallbackNearbyI32: '-1027080192',
+  fallbackNearbyRange: '0x100',
+  fallbackSecondI32: '-1027080192',
+  fallbackAddrOffset: -64,
   writeValue: 1,
   addrKey: 'burnAddr'
 })
@@ -56,8 +62,8 @@ export const BLOOM_CONFIG = Object.freeze({
  * @property {string} nearbyValue 邻近搜索值。
  * @property {string} nearbyRange 邻近搜索范围。
  * @property {string} editValue editAll 写入值。
- * @property {string} dynamicFallbackMin 动态区间无效时的起始地址。
- * @property {string} dynamicMax 动态区间结束地址。
+ * @property {string} rangeFrom 吸火第一段固定起始地址。
+ * @property {string} rangeTo 吸火第一段固定结束地址。
  * @property {Array<[string, string]>} fixedRanges 固定搜索簇区间。
  * @property {number} toastDuration 分段提示时长。
  */
@@ -67,8 +73,8 @@ export const XIHUO_CONFIG = Object.freeze({
   nearbyRange: '0x60',
   editValue: '1000000000',
   searchType: 'F32',
-  dynamicFallbackMin: '0x100000000',
-  dynamicMax: '0x200000000',
+  rangeFrom: '0x100000000',
+  rangeTo: '0x200000000',
   fixedRanges: [
     ['0x7040000000', '0x7050000000'],
     ['0x71e0000000', '0x71f0000000']
