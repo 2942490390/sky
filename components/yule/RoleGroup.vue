@@ -8,7 +8,8 @@
             </view>
             <view class="slider-wrap">
                 <slider class="speed-slider" :value="bigJumpValue" @changing="onBigJumpChanging"
-                    @change="onBigJumpChange" min="1" max="20" step="0.1" activeColor="#FFD966"
+                    @change="onBigJumpChange" :min="bigJumpCfg.min" :max="bigJumpCfg.max" :step="bigJumpCfg.step"
+                    activeColor="#FFD966"
                     backgroundColor="rgba(0,0,0,0.15)" block-color="#FFF9E8" block-size="18" />
                 <text class="speed-label">{{ bigJumpValue.toFixed(1) }}</text>
             </view>
@@ -22,8 +23,8 @@
             </view>
             <view class="slider-wrap">
                 <slider class="speed-slider" :value="glowValue" @changing="onGlowChanging" @change="onGlowChange"
-                    min="1.0" max="1000" activeColor="#FFD966" backgroundColor="rgba(0,0,0,0.15)" block-color="#FFF9E8"
-                    block-size="18" />
+                    :min="glowCfg.min" :max="glowCfg.max" activeColor="#FFD966" backgroundColor="rgba(0,0,0,0.15)"
+                    block-color="#FFF9E8" block-size="18" />
                 <text class="speed-label">{{ glowValue.toFixed(1) }}</text>
             </view>
         </view>
@@ -313,317 +314,532 @@
 </template>
 
 <script setup>
+/**
+ * @file 娱乐页 · 角色分组组件。
+ * @description
+ * 提供大跳、人物发光、修改光翼、高危炸翼、能量护盾、特征魔法、无翼、一飞冲天、
+ * 无限能量、隐身、守护无翼、防举报与解锁好友树功能。参数来自 `config/yule.config.js`。
+ */
+
 import { onUnmounted, reactive, ref } from 'vue'
 import { copyWithToast } from '@/utils/clipboard.js'
 import {
-    clearBigJumpAddr,
-    clearWingBurstAddr,
-    setBigJump,
-    setPlayerGlow,
-    setWingBurst,
-    setWingCount,
-    setWY,
-	setFly,
-    stopBigJumpLoop
-} from '@/common/h5gg.js'
-
+  clearBigJumpAddr,
+  clearWingBurstAddr,
+  setBigJump,
+  setPlayerGlow,
+  setWingBurst,
+  setWingCount,
+  setWY,
+  setFly,
+  stopBigJumpLoop
+} from '@/common/core/h5gg.js'
 import {
-    fmtAddr,
-    getAllStates,
-    getBaseAddr,
-    getMainAddrList,
-    getOtherAddrList,
-    getSelfAddrList,
-    initEnergyShield,
-    isInitialized,
-    setAllEnergyShield,
-    setEnergyShield,
-    stopAllEnergyShield
-} from '@/common/energyShield.js'
-
+  fmtAddr,
+  getAllStates,
+  getBaseAddr,
+  getMainAddrList,
+  getOtherAddrList,
+  getSelfAddrList,
+  initEnergyShield,
+  isInitialized,
+  setAllEnergyShield,
+  setEnergyShield,
+  stopAllEnergyShield
+} from '@/common/memory/energyShield.js'
 import {
-    closeAllMagic,
-    fmtAddr as fmtMagicAddr,
-    getMagicAddrList,
-    getMagicCountAddr,
-    getSlotState,
-    initMagic,
-    isMagicInitialized,
-    toggleMagic
-} from '@/common/magic.js'
-
-import { MAGIC_ITEMS, MAGIC_ITEMS_Length, MAGIC_SLOT_TITLES } from '@/common/magicData_all.js'
-
+  closeAllMagic,
+  fmtAddr as fmtMagicAddr,
+  getMagicAddrList,
+  getMagicCountAddr,
+  getSlotState,
+  initMagic,
+  isMagicInitialized,
+  toggleMagic
+} from '@/common/memory/magic.js'
+import { MAGIC_ITEMS, MAGIC_ITEMS_Length, MAGIC_SLOT_TITLES } from '@/config/magicData.config.js'
 import {
-    antiReportLoop,
-    energyLoopV2,
-    friendTreeLoop,
-    invisibleLoop,
-    noWingGuardLoop,
-    stopAllEntertainment
-} from '@/common/entertainment.js'
-
+  antiReportLoop,
+  energyLoopV2,
+  friendTreeLoop,
+  invisibleLoop,
+  noWingGuardLoop,
+  stopAllEntertainment
+} from '@/common/memory/entertainment.js'
 import { usePrompt } from '@/utils/usePrompt.js'
+import { YULE_CONFIG, YULE_TEXT as TEXT } from '@/config/yule.config.js'
 
-// ===== 开关状态 =====
+/** 角色分组开关状态 */
 const swState = reactive({
-    wy: false,
-    energy: false,
-    invisible: false,
-    noWingGuard: false,
-    antiReport: false,
-    friendTree: false,
-	up: false
+  wy: false,
+  energy: false,
+  invisible: false,
+  noWingGuard: false,
+  antiReport: false,
+  friendTree: false,
+  up: false
 })
 
-const glowValue = ref(1.0)
-const bigJumpValue = ref(1)
+/** 人物发光值 */
+const glowValue = ref(YULE_CONFIG.glow.default)
+/** 大跳值 */
+const bigJumpValue = ref(YULE_CONFIG.bigJump.default)
+/** 模板可访问的滑块参数 */
+const bigJumpCfg = YULE_CONFIG.bigJump
+const glowCfg = YULE_CONFIG.glow
 
 // ===== 魔法状态 =====
+/** 魔法弹窗是否可见 */
 const magicVisible = ref(false)
+/** 魔法是否已初始化 */
 const magicReady = ref(false)
+/** 魔法初始化中 */
 const magicInitLoading = ref(false)
-const magicTab = ref('func')
+/** 魔法弹窗标签页 */
+const magicTab = ref(YULE_CONFIG.magicDefaultTab)
+/** 魔法槽位总数 */
 const SLOT_TOTAL = MAGIC_ITEMS_Length
+/** 各槽位当前魔法 ID */
 const magicState = reactive({ 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: null, 9: null })
+/** 卡槽数量地址 */
 const magicCountAddr = ref(null)
+/** 魔法地址列表 */
 const magicAddrList = ref([])
+/** 槽位标题 */
 const magicSlotTitles = MAGIC_SLOT_TITLES
+/** 各槽位魔法条目 */
 const magicItems = MAGIC_ITEMS
+/** 槽位展开状态 */
 const openSlots = reactive({ 1: true, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false, 8: false, 9: false })
-let lastOpenSlot = 1
+/** 上次打开的槽位 */
+let lastOpenSlot = YULE_CONFIG.magicFirstOpenSlot
 
 // ===== 能量盾状态 =====
+/** 能量盾弹窗是否可见 */
 const shieldVisible = ref(false)
+/** 能量盾是否已初始化 */
 const shieldReady = ref(false)
+/** 能量盾初始化中 */
 const initLoading = ref(false)
+/** 能量盾开关状态表 */
 const states = reactive({
-    main: new Array(8).fill(false),
-    other: new Array(8).fill(false),
-    self: new Array(8).fill(false)
+  main: new Array(YULE_CONFIG.shieldPlayerCount).fill(false),
+  other: new Array(YULE_CONFIG.shieldPlayerCount).fill(false),
+  self: new Array(YULE_CONFIG.shieldPlayerCount).fill(false)
 })
-const shieldTab = ref('one')
+/** 能量盾标签页 */
+const shieldTab = ref(YULE_CONFIG.shieldDefaultTab)
+/** 能量盾基准地址 */
 const baseAddr = ref(null)
-const mainAddrList = ref(new Array(8).fill(null))
-const otherAddrList = ref(new Array(8).fill(null))
-const selfAddrList = ref(new Array(8).fill(null))
+/** 能量盾地址列表 */
+const mainAddrList = ref(new Array(YULE_CONFIG.shieldPlayerCount).fill(null))
+/** 它人炸地址列表 */
+const otherAddrList = ref(new Array(YULE_CONFIG.shieldPlayerCount).fill(null))
+/** 自身炸地址列表 */
+const selfAddrList = ref(new Array(YULE_CONFIG.shieldPlayerCount).fill(null))
 
+/**
+ * 从模块同步能量盾状态与地址到本地响应式数据。
+ * @returns {void}
+ */
 function refreshStates() {
-    const s = getAllStates()
-    states.main.splice(0, states.main.length, ...s.main)
-    states.other.splice(0, states.other.length, ...s.other)
-    states.self.splice(0, states.self.length, ...s.self)
-    baseAddr.value = getBaseAddr()
-    mainAddrList.value = getMainAddrList()
-    otherAddrList.value = getOtherAddrList()
-    selfAddrList.value = getSelfAddrList()
+  const s = getAllStates()
+  states.main.splice(0, states.main.length, ...s.main)
+  states.other.splice(0, states.other.length, ...s.other)
+  states.self.splice(0, states.self.length, ...s.self)
+  baseAddr.value = getBaseAddr()
+  mainAddrList.value = getMainAddrList()
+  otherAddrList.value = getOtherAddrList()
+  selfAddrList.value = getSelfAddrList()
 }
 
+/**
+ * 打开能量盾配置弹窗。
+ * @returns {void}
+ */
 function openShieldPanel() {
-    shieldVisible.value = true
-    shieldReady.value = isInitialized()
-    shieldTab.value = 'one'
-    refreshStates()
+  shieldVisible.value = true
+  shieldReady.value = isInitialized()
+  shieldTab.value = YULE_CONFIG.shieldDefaultTab
+  refreshStates()
 }
 
-function closeShieldPanel() { shieldVisible.value = false }
+/**
+ * 关闭能量盾配置弹窗。
+ * @returns {void}
+ */
+function closeShieldPanel() {
+  shieldVisible.value = false
+}
 
+/**
+ * 复制能量盾地址。
+ * @param {number|null} addr 地址。
+ * @returns {void}
+ */
 function copyAddr(addr) {
-    if (addr === null || addr === undefined) {
-        uni.showToast({ icon: 'none', title: '能量盾未初始化，无地址', duration: 900 })
-        return
-    }
-    const n = Number(addr)
-    if (!Number.isFinite(n) || n <= 0) {
-        uni.showToast({ icon: 'none', title: '地址无效', duration: 800 })
-        return
-    }
-    const str = '0x' + n.toString(16)
-    copyWithToast(str, '已复制 ' + str)
+  if (addr === null || addr === undefined) {
+    uni.showToast({ icon: 'none', title: TEXT.shieldNotInit, duration: 900 })
+    return
+  }
+  const n = Number(addr)
+  if (!Number.isFinite(n) || n <= 0) {
+    uni.showToast({ icon: 'none', title: TEXT.addressInvalid, duration: 800 })
+    return
+  }
+  const str = '0x' + n.toString(16)
+  copyWithToast(str, TEXT.copiedPrefix + str)
 }
 
+/**
+ * 初始化能量盾。
+ * @returns {Promise<void>} 无返回值。
+ */
 async function initShield() {
-    if (initLoading.value) return
-    initLoading.value = true
-    try {
-        await new Promise(r => setTimeout(r, 30))
-        const ok = initEnergyShield()
-        shieldReady.value = ok
-        refreshStates()
-        uni.showToast({ icon: 'none', title: ok ? '初始化成功' : '初始化失败', duration: 1200 })
-    } finally {
-        initLoading.value = false
-    }
-}
-
-function toggle(type, idx) {
-    if (!shieldReady.value) {
-        uni.showToast({ icon: 'none', title: '请先初始化', duration: 1000 })
-        return
-    }
-    const next = !states[type][idx]
-    const ok = setEnergyShield(type, idx, next)
-    if (ok) refreshStates()
-    else uni.showToast({ icon: 'none', title: '操作失败', duration: 1000 })
-}
-
-function quickAll(type, enabled) {
-    if (!shieldReady.value) {
-        uni.showToast({ icon: 'none', title: '请先初始化', duration: 1000 })
-        return
-    }
-    setAllEnergyShield(type, enabled)
+  if (initLoading.value) return
+  initLoading.value = true
+  try {
+    await new Promise(r => setTimeout(r, YULE_CONFIG.initDelayMs))
+    const ok = initEnergyShield()
+    shieldReady.value = ok
     refreshStates()
-    uni.showToast({ icon: 'none', title: enabled ? '已全部开启' : '已全部关闭', duration: 800 })
+    uni.showToast({
+      icon: 'none',
+      title: ok ? TEXT.initSuccess : TEXT.initFailed,
+      duration: YULE_CONFIG.toastLongDuration
+    })
+  } finally {
+    initLoading.value = false
+  }
+}
+
+/**
+ * 切换单个玩家的某类能量盾开关。
+ * @param {'main'|'other'|'self'} type 开关类型。
+ * @param {number} idx 玩家索引。
+ * @returns {void}
+ */
+function toggle(type, idx) {
+  if (!shieldReady.value) {
+    uni.showToast({ icon: 'none', title: TEXT.needInit, duration: YULE_CONFIG.toastNormalDuration })
+    return
+  }
+  const next = !states[type][idx]
+  const ok = setEnergyShield(type, idx, next)
+  if (ok) refreshStates()
+  else uni.showToast({ icon: 'none', title: TEXT.operationFailed, duration: YULE_CONFIG.toastNormalDuration })
+}
+
+/**
+ * 批量开关某一类能量盾。
+ * @param {'main'|'other'|'self'} type 开关类型。
+ * @param {boolean} enabled 是否开启。
+ * @returns {void}
+ */
+function quickAll(type, enabled) {
+  if (!shieldReady.value) {
+    uni.showToast({ icon: 'none', title: TEXT.needInit, duration: YULE_CONFIG.toastNormalDuration })
+    return
+  }
+  setAllEnergyShield(type, enabled)
+  refreshStates()
+  uni.showToast({
+    icon: 'none',
+    title: enabled ? TEXT.allEnabled : TEXT.allDisabled,
+    duration: YULE_CONFIG.toastShortDuration
+  })
 }
 
 // ===== 魔法函数 =====
+/**
+ * 从模块同步魔法状态与地址。
+ * @returns {void}
+ */
 function refreshMagicState() {
-    const s = getSlotState()
-    for (let i = 1; i <= SLOT_TOTAL; i++) magicState[i] = s[i]
-    magicCountAddr.value = getMagicCountAddr()
-    magicAddrList.value = getMagicAddrList()
+  const s = getSlotState()
+  for (let i = 1; i <= SLOT_TOTAL; i++) magicState[i] = s[i]
+  magicCountAddr.value = getMagicCountAddr()
+  magicAddrList.value = getMagicAddrList()
 }
 
-function isSlotOpen(slot) { return !!openSlots[slot] }
+/**
+ * 判断槽位是否展开。
+ * @param {number} slot 槽位。
+ * @returns {boolean} 是否展开。
+ */
+function isSlotOpen(slot) {
+  return !!openSlots[slot]
+}
 
+/**
+ * 切换槽位展开状态。
+ * @param {number} slot 槽位。
+ * @returns {void}
+ */
 function toggleSlotFold(slot) {
-    openSlots[slot] = !openSlots[slot]
-    if (openSlots[slot]) lastOpenSlot = slot
+  openSlots[slot] = !openSlots[slot]
+  if (openSlots[slot]) lastOpenSlot = slot
 }
 
+/**
+ * 打开特征魔法弹窗。
+ * @returns {void}
+ */
 function openMagicPanel() {
-    magicVisible.value = true
-    magicReady.value = isMagicInitialized()
-    magicTab.value = 'func'
-    for (let s = 1; s <= SLOT_TOTAL; s++) openSlots[s] = false
-    openSlots[lastOpenSlot] = true
-    refreshMagicState()
+  magicVisible.value = true
+  magicReady.value = isMagicInitialized()
+  magicTab.value = YULE_CONFIG.magicDefaultTab
+  for (let s = 1; s <= SLOT_TOTAL; s++) openSlots[s] = false
+  openSlots[lastOpenSlot] = true
+  refreshMagicState()
 }
 
-function closeMagicPanel() { magicVisible.value = false }
+/**
+ * 关闭特征魔法弹窗。
+ * @returns {void}
+ */
+function closeMagicPanel() {
+  magicVisible.value = false
+}
 
+/**
+ * 初始化特征魔法。
+ * @returns {Promise<void>} 无返回值。
+ */
 async function initMagicPanel() {
-    if (magicInitLoading.value) return
-    magicInitLoading.value = true
-    try {
-        await new Promise(r => setTimeout(r, 30))
-        const ok = initMagic()
-        magicReady.value = ok
-        refreshMagicState()
-        uni.showToast({ icon: 'none', title: ok ? '初始化成功' : '初始化失败', duration: 1200 })
-    } finally {
-        magicInitLoading.value = false
-    }
-}
-
-function toggleMagicSlot(slot, item) {
-    if (!magicReady.value) {
-        uni.showToast({ icon: 'none', title: '请先初始化', duration: 1000 })
-        return
-    }
-    const ok = toggleMagic(slot, item)
-    if (ok) refreshMagicState()
-    else uni.showToast({ icon: 'none', title: '操作失败', duration: 1000 })
-}
-
-function quickCloseAllMagic() {
-    if (!magicReady.value) {
-        uni.showToast({ icon: 'none', title: '请先初始化', duration: 1000 })
-        return
-    }
-    closeAllMagic()
+  if (magicInitLoading.value) return
+  magicInitLoading.value = true
+  try {
+    await new Promise(r => setTimeout(r, YULE_CONFIG.initDelayMs))
+    const ok = initMagic()
+    magicReady.value = ok
     refreshMagicState()
-    uni.showToast({ icon: 'none', title: '已全部关闭', duration: 800 })
+    uni.showToast({
+      icon: 'none',
+      title: ok ? TEXT.initSuccess : TEXT.initFailed,
+      duration: YULE_CONFIG.toastLongDuration
+    })
+  } finally {
+    magicInitLoading.value = false
+  }
 }
 
+/**
+ * 切换槽位魔法。
+ * @param {number} slot 槽位。
+ * @param {{name: string, id: number}} item 魔法条目。
+ * @returns {void}
+ */
+function toggleMagicSlot(slot, item) {
+  if (!magicReady.value) {
+    uni.showToast({ icon: 'none', title: TEXT.needInit, duration: YULE_CONFIG.toastNormalDuration })
+    return
+  }
+  const ok = toggleMagic(slot, item)
+  if (ok) refreshMagicState()
+  else uni.showToast({ icon: 'none', title: TEXT.operationFailed, duration: YULE_CONFIG.toastNormalDuration })
+}
+
+/**
+ * 关闭全部魔法槽位。
+ * @returns {void}
+ */
+function quickCloseAllMagic() {
+  if (!magicReady.value) {
+    uni.showToast({ icon: 'none', title: TEXT.needInit, duration: YULE_CONFIG.toastNormalDuration })
+    return
+  }
+  closeAllMagic()
+  refreshMagicState()
+  uni.showToast({ icon: 'none', title: TEXT.allMagicClosed, duration: YULE_CONFIG.toastShortDuration })
+}
+
+/**
+ * 复制魔法地址。
+ * @param {number|null} addr 地址。
+ * @returns {void}
+ */
 function copyMagicAddr(addr) {
-    if (addr === null || addr === undefined) {
-        uni.showToast({ icon: 'none', title: '魔法未初始化，无地址', duration: 900 })
-        return
-    }
-    const n = Number(addr)
-    if (!Number.isFinite(n) || n <= 0) {
-        uni.showToast({ icon: 'none', title: '地址无效', duration: 800 })
-        return
-    }
-    const str = '0x' + n.toString(16)
-    copyWithToast(str, '已复制 ' + str)
+  if (addr === null || addr === undefined) {
+    uni.showToast({ icon: 'none', title: TEXT.magicNotInit, duration: 900 })
+    return
+  }
+  const n = Number(addr)
+  if (!Number.isFinite(n) || n <= 0) {
+    uni.showToast({ icon: 'none', title: TEXT.addressInvalid, duration: 800 })
+    return
+  }
+  const str = '0x' + n.toString(16)
+  copyWithToast(str, TEXT.copiedPrefix + str)
 }
 
 // ===== 业务函数 =====
+/**
+ * 弹出输入框修改光翼数量。
+ * @returns {Promise<void>} 无返回值。
+ */
 async function xgjr() {
-    const input = await usePrompt({
-        title: '请输入光翼数量(I32)',
-        defaultValue: '0',
-    })
-    if (input === null || input === '') return
-    const raw = String(input).trim()
-    if (raw === '') return
-    const v = Number(raw)
-    if (!Number.isFinite(v)) {
-        uni.showToast({
-            icon: 'none',
-            title: '请输入有效数字'
-        })
-        return
-    }
-    const ok = await setWingCount(v)
-    uni.showToast({ icon: ok ? 'success' : 'none', title: ok ? '光翼设置成功' : '光翼设置失败', duration: 1200 })
+  const input = await usePrompt({
+    title: YULE_CONFIG.promptTitleWing,
+    defaultValue: YULE_CONFIG.promptDefaultValue
+  })
+  if (input === null || input === '') return
+  const raw = String(input).trim()
+  if (raw === '') return
+  const v = Number(raw)
+  if (!Number.isFinite(v)) {
+    uni.showToast({ icon: 'none', title: TEXT.invalidNumber })
+    return
+  }
+  const ok = await setWingCount(v)
+  uni.showToast({
+    icon: ok ? 'success' : 'none',
+    title: ok ? TEXT.wingSuccess : TEXT.wingFailed,
+    duration: YULE_CONFIG.toastLongDuration
+  })
 }
 
+/**
+ * 弹出输入框写入高危炸翼数值。
+ * @returns {Promise<void>} 无返回值。
+ */
 async function zhayi() {
-    const input = await usePrompt({
-        title: '请输入要写入的I32数值：',
-        defaultValue: '0',
-    })
-    if (input === null || input === undefined || String(input).trim() === '') return
-    const v = Number(input)
-    if (!Number.isFinite(v)) {
-        uni.showToast({ icon: 'none', title: '请输入有效数字', duration: 1000 })
-        return
-    }
-    const ok = await setWingBurst(v)
-    uni.showToast({ icon: ok ? 'success' : 'none', title: ok ? '炸翼已写入' : '炸翼写入失败', duration: 1200 })
+  const input = await usePrompt({
+    title: YULE_CONFIG.promptTitleBurst,
+    defaultValue: YULE_CONFIG.promptDefaultValue
+  })
+  if (input === null || input === undefined || String(input).trim() === '') return
+  const v = Number(input)
+  if (!Number.isFinite(v)) {
+    uni.showToast({ icon: 'none', title: TEXT.invalidNumber, duration: YULE_CONFIG.toastNormalDuration })
+    return
+  }
+  const ok = await setWingBurst(v)
+  uni.showToast({
+    icon: ok ? 'success' : 'none',
+    title: ok ? TEXT.burstSuccess : TEXT.burstFailed,
+    duration: YULE_CONFIG.toastLongDuration
+  })
 }
 
+/**
+ * 变成无翼开关。
+ * @param {{detail: {value: boolean}}} e 开关事件。
+ * @returns {Promise<void>} 无返回值。
+ */
 async function onchangeWY(e) {
-    swState.wy = e.detail.value
-    const ok = await setWY(swState.wy)
-    if (!ok) uni.showToast({ icon: 'none', title: '无翼设置失败', duration: 1200 })
+  swState.wy = e.detail.value
+  const ok = await setWY(swState.wy)
+  if (!ok) uni.showToast({ icon: 'none', title: TEXT.wyFailed, duration: YULE_CONFIG.toastLongDuration })
 }
 
+/**
+ * 一飞冲天开关。
+ * @param {{detail: {value: boolean}}} e 开关事件。
+ * @returns {Promise<void>} 无返回值。
+ */
 async function onchangeUp(e) {
-    swState.up = e.detail.value
-    const ok = await setFly(swState.up)
-    if (!ok) uni.showToast({ icon: 'none', title: '一飞冲天失败', duration: 1200 })
+  swState.up = e.detail.value
+  const ok = await setFly(swState.up)
+  if (!ok) uni.showToast({ icon: 'none', title: TEXT.flyFailed, duration: YULE_CONFIG.toastLongDuration })
 }
 
+/**
+ * 大跳滑块拖动中。
+ * @param {{detail: {value: number}}} e 滑块事件。
+ * @returns {void}
+ */
+function onBigJumpChanging(e) {
+  bigJumpValue.value = e.detail.value
+}
 
-function onBigJumpChanging(e) { bigJumpValue.value = e.detail.value }
-
+/**
+ * 大跳滑块提交后写入。
+ * @param {{detail: {value: number}}} e 滑块事件。
+ * @returns {Promise<void>} 无返回值。
+ */
 async function onBigJumpChange(e) {
-    bigJumpValue.value = e.detail.value
-    const v = parseFloat(bigJumpValue.value)
-    if (v >= 1) await setBigJump(v)
-    else stopBigJumpLoop()
+  bigJumpValue.value = e.detail.value
+  const v = parseFloat(bigJumpValue.value)
+  if (v >= 1) await setBigJump(v)
+  else stopBigJumpLoop()
 }
 
-function onGlowChanging(e) { glowValue.value = e.detail.value }
-function onGlowChange(e) { glowValue.value = e.detail.value; setPlayerGlow(glowValue.value) }
+/**
+ * 人物发光滑块拖动中。
+ * @param {{detail: {value: number}}} e 滑块事件。
+ * @returns {void}
+ */
+function onGlowChanging(e) {
+  glowValue.value = e.detail.value
+}
 
-function onEnergy(e) { swState.energy = e.detail.value; energyLoopV2(e.detail.value) }
-function onInvisible(e) { swState.invisible = e.detail.value; invisibleLoop(e.detail.value) }
-function onNoWingGuard(e) { swState.noWingGuard = e.detail.value; noWingGuardLoop(e.detail.value) }
-function onAntiReport(e) { swState.antiReport = e.detail.value; antiReportLoop(e.detail.value) }
-function onFriendTree(e) { swState.friendTree = e.detail.value; friendTreeLoop(e.detail.value) }
+/**
+ * 人物发光滑块提交后写入。
+ * @param {{detail: {value: number}}} e 滑块事件。
+ * @returns {void}
+ */
+function onGlowChange(e) {
+  glowValue.value = e.detail.value
+  setPlayerGlow(glowValue.value)
+}
+
+/**
+ * 无限能量开关（V2）。
+ * @param {{detail: {value: boolean}}} e 开关事件。
+ * @returns {void}
+ */
+function onEnergy(e) {
+  swState.energy = e.detail.value
+  energyLoopV2(e.detail.value)
+}
+
+/**
+ * 隐身开关。
+ * @param {{detail: {value: boolean}}} e 开关事件。
+ * @returns {void}
+ */
+function onInvisible(e) {
+  swState.invisible = e.detail.value
+  invisibleLoop(e.detail.value)
+}
+
+/**
+ * 守护无翼开关。
+ * @param {{detail: {value: boolean}}} e 开关事件。
+ * @returns {void}
+ */
+function onNoWingGuard(e) {
+  swState.noWingGuard = e.detail.value
+  noWingGuardLoop(e.detail.value)
+}
+
+/**
+ * 防举报开关。
+ * @param {{detail: {value: boolean}}} e 开关事件。
+ * @returns {void}
+ */
+function onAntiReport(e) {
+  swState.antiReport = e.detail.value
+  antiReportLoop(e.detail.value)
+}
+
+/**
+ * 解锁好友树开关。
+ * @param {{detail: {value: boolean}}} e 开关事件。
+ * @returns {void}
+ */
+function onFriendTree(e) {
+  swState.friendTree = e.detail.value
+  friendTreeLoop(e.detail.value)
+}
 
 onUnmounted(() => {
-    stopAllEnergyShield()
-    clearWingBurstAddr()
-    stopBigJumpLoop()
-    clearBigJumpAddr()
-    stopAllEntertainment()
+  stopAllEnergyShield()
+  clearWingBurstAddr()
+  stopBigJumpLoop()
+  clearBigJumpAddr()
+  stopAllEntertainment()
 })
 </script>
 

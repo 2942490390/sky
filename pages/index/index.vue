@@ -21,67 +21,70 @@
 </template>
 
 <script setup>
-import {nextTick, onMounted, ref} from 'vue'
-import NavBar from '@/components/NavBar.vue'
-import PageHome from '@/components/PageHome.vue'
-import PageYuanDi from '@/components/PageYuanDi.vue'
-import PageShiYong from '@/components/PageShiYong.vue'
-import PageYuLe from '@/components/PageYuLe.vue'
-import PageChuanSong from '@/components/PageChuanSong.vue'
-import PageDaiRen from '@/components/PageDaiRen.vue'
-import PointerChainSearch from '@/components/PointerChainSearch.vue'
-import PageSettings from '@/components/PageSettings.vue'
-import {useReload} from '@/common/useReload.js'
-import {DEFAULT_W,DEFAULT_H} from '@/common/windowLayout.js'
+/**
+ * @file 主界面容器页（pages/index/index.vue）。
+ * @description
+ * 组装左侧导航与各功能页面，通过 activeNav 控制显示，并在切换时调用页面的
+ * activate() / deactivate() 生命周期方法；同时维护面板缩放与进度状态。
+ */
 
-const otherPages = [{
-  key: 'yuandi',
-  component: PageYuanDi
-},
-  {
-    key: 'shiyong',
-    component: PageShiYong
-  },
-  {
-    key: 'yule',
-    component: PageYuLe
-  },
-  {
-    key: 'chuansong',
-    component: PageChuanSong
-  },
-  {
-    key: 'dairen',
-    component: PageDaiRen
-  },
-  {
-    key: 'pointer',
-    component: PointerChainSearch
-  },
-  {
-    key: 'settings',
-    component: PageSettings
-  }
+import { nextTick, onMounted, ref } from 'vue'
+import NavBar from '@/components/layout/NavBar.vue'
+import PageHome from '@/components/screens/PageHome.vue'
+import PageYuanDi from '@/components/screens/PageYuanDi.vue'
+import PageShiYong from '@/components/screens/PageShiYong.vue'
+import PageYuLe from '@/components/screens/PageYuLe.vue'
+import PageChuanSong from '@/components/screens/PageChuanSong.vue'
+import PageDaiRen from '@/components/screens/PageDaiRen.vue'
+import PointerChainSearch from '@/components/pointer/PointerChainSearch.vue'
+import PageSettings from '@/components/screens/PageSettings.vue'
+import { useReload } from '@/common/runtime/useReload.js'
+import { DEFAULT_W } from '@/common/runtime/windowLayout.js'
+
+/** 非主页面的注册表（顺序与导航索引对应） */
+const otherPages = [
+  { key: 'yuandi', component: PageYuanDi },
+  { key: 'shiyong', component: PageShiYong },
+  { key: 'yule', component: PageYuLe },
+  { key: 'chuansong', component: PageChuanSong },
+  { key: 'dairen', component: PageDaiRen },
+  { key: 'pointer', component: PointerChainSearch },
+  { key: 'settings', component: PageSettings }
 ]
 
-
-// ★ 动态 ref 容器
+/** 动态页面组件引用容器 */
 const pageRefs = {}
 
+/** 当前激活的导航索引（0 为主页） */
 const activeNav = ref(0)
 
+/**
+ * 设置或清理页面组件引用。
+ * @param {string} key 页面 key。
+ * @param {Object|null} el 组件实例。
+ * @returns {void}
+ */
 function setPageRef(key, el) {
   if (el) pageRefs[key] = el
   else delete pageRefs[key]
 }
 
-// 从 activeNav 拿到 key
+/**
+ * 根据导航索引获取页面 key。
+ * @param {number} index 导航索引。
+ * @returns {string|null} 页面 key。
+ */
 function keyOfNav(index) {
   if (index === 0) return null
   return otherPages[index - 1]?.key ?? null
 }
 
-// 激活/停用某页
+/**
+ * 激活或停用某个页面。
+ * @param {number} index 导航索引。
+ * @param {boolean} on 是否激活。
+ * @returns {void}
+ */
 function setPageActive(index, on) {
   const key = keyOfNav(index)
   if (!key) return
@@ -91,23 +94,25 @@ function setPageActive(index, on) {
   if (!on && typeof inst.deactivate === 'function') inst.deactivate()
 }
 
+/**
+ * 切换页面：先停用上一页，再激活目标页。
+ * @param {number} index 目标导航索引。
+ * @returns {Promise<void>} 无返回值。
+ */
 async function switchPage(index) {
   if (activeNav.value === index) return
   const prev = activeNav.value
 
-  // 先停上一个
   if (prev !== 0) setPageActive(prev, false)
 
   activeNav.value = index
 
-  // 再启下一个
   if (index !== 0) {
     await nextTick()
     setPageActive(index, true)
   }
 }
 
-// 首屏：如果默认打开的是非主页，也要激活
 onMounted(async () => {
   await nextTick()
   if (activeNav.value !== 0) setPageActive(activeNav.value, true)
@@ -115,26 +120,37 @@ onMounted(async () => {
 
 const load = useReload()
 
+/** 重载 key（用于强制重建容器） */
 const reloadKey = load.reloadKey
-const reload = load.reload
 
+/** 缩放滑块显示值（百分比） */
+const scaleSliderValue = ref(DEFAULT_W * 100)
+/** 面板缩放比例（0.6~1.0） */
+const scaleValue = ref(DEFAULT_W)
 
-// ★ 缩放状态提升到父组件
-const scaleSliderValue = ref(DEFAULT_W * 100) // 滑块显示值（60~100）
-const scaleValue = ref(DEFAULT_W) // 面板缩放（0.6~1.0）
-
-// 进度状态
+/** 任务总进度 */
 const progressTotal = ref(0)
+/** 当前进度 */
 const progressCurrent = ref(0)
+/** 当前地图名 */
 const currentMapName = ref('')
 
+/**
+ * 缩放滑块变化时同步缩放比例。
+ * @param {number} val 百分比值。
+ * @returns {void}
+ */
 const onScaleChange = (val) => {
   scaleSliderValue.value = val
   scaleValue.value = val / 100
 }
 
-const onReloadClick = () =>  {
-	if(typeof setWindowVisible === 'function') setWindowVisible(false)
+/**
+ * 点击关闭按钮隐藏悬浮窗。
+ * @returns {void}
+ */
+const onReloadClick = () => {
+  if (typeof setWindowVisible === 'function') setWindowVisible(false)
 }
 </script>
 

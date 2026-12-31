@@ -56,30 +56,93 @@
 </template>
 
 <script setup>
-import { onUnmounted, reactive } from 'vue'
-import { fireworkV2, igniteLoop, ignoreKrillLoop, stopIgniteLoop, stopIgnoreKrillLoop } from '@/common/entertainment.js'
-import { startAllActions, startShrineUnlock, stopPacketBatch } from '@/common/packetSender.js'
+/**
+ * @file 娱乐页 · 能力分组组件。
+ * @description 提供神龛解锁、全动作发包、停止发包、无限烟花、燃烧弹与无视冥龙入口。
+ */
 
+import { onUnmounted, reactive } from 'vue'
+import {
+  fireworkV2,
+  igniteLoop,
+  ignoreKrillLoop,
+  stopIgniteLoop,
+  stopIgnoreKrillLoop
+} from '@/common/memory/entertainment.js'
+import { startAllActions, startShrineUnlock, stopPacketBatch } from '@/common/memory/packetSender.js'
+import { YULE_CONFIG } from '@/config/yule.config.js'
+
+/** 开关状态 */
 const swState = reactive({ wxyh: false, ignite: false, krill: false })
 
-function wxyh(e) { swState.wxyh = e.detail.value; fireworkV2(e.detail.value) }
-function onIgnite(e) { swState.ignite = e.detail.value; igniteLoop(e.detail.value) }
-function onKrill(e) { swState.krill = e.detail.value; ignoreKrillLoop(e.detail.value) }
+/**
+ * 无限烟花开关。
+ * @param {{detail: {value: boolean}}} e 开关事件。
+ * @returns {void}
+ */
+function wxyh(e) {
+  swState.wxyh = e.detail.value
+  fireworkV2(e.detail.value)
+}
 
+/**
+ * 燃烧弹开关。
+ * @param {{detail: {value: boolean}}} e 开关事件。
+ * @returns {void}
+ */
+function onIgnite(e) {
+  swState.ignite = e.detail.value
+  igniteLoop(e.detail.value)
+}
+
+/**
+ * 无视冥龙开关。
+ * @param {{detail: {value: boolean}}} e 开关事件。
+ * @returns {void}
+ */
+function onKrill(e) {
+  swState.krill = e.detail.value
+  ignoreKrillLoop(e.detail.value)
+}
+
+/**
+ * 启动神龛解锁任务。
+ * @returns {void}
+ */
 function onShrine() {
-	const res = startShrineUnlock()
-	uni.showToast({ icon: 'none', title: res ? '神龛任务已启动' : '神龛任务启动失败', duration: 800 })
+  const res = startShrineUnlock()
+  uni.showToast({
+    icon: 'none',
+    title: res ? '神龛任务已启动' : '神龛任务启动失败',
+    duration: YULE_CONFIG.toastShortDuration
+  })
 }
+
+/**
+ * 启动全动作发包任务。
+ * @returns {void}
+ */
 function onAllActions() {
-	const res = startAllActions()
-	uni.showToast({ icon: 'none', title: res ? '全动作任务已启动' : '全动作任务启动失败', duration: 800 })
+  const res = startAllActions()
+  uni.showToast({
+    icon: 'none',
+    title: res ? '全动作任务已启动' : '全动作任务启动失败',
+    duration: YULE_CONFIG.toastShortDuration
+  })
 }
-function onStopBatch() { stopPacketBatch() }
+
+/**
+ * 停止发包任务。
+ * @returns {void}
+ */
+function onStopBatch() {
+  stopPacketBatch()
+}
 
 onUnmounted(() => {
-	stopIgniteLoop()
-	stopIgnoreKrillLoop()
-	stopPacketBatch()
+  stopIgniteLoop()
+  stopIgnoreKrillLoop()
+  stopPacketBatch()
 })
 </script>
 
